@@ -69,6 +69,45 @@ export function Home3DTraveler() {
   const midGapRef = useRef<{ start: number; end: number } | null>(null);
   const activeRef = useRef(true);
   const [active, setActive] = useState(true);
+  const [preloaderCleared, setPreloaderCleared] = useState(false);
+  const revealTweenRef = useRef<gsap.core.Tween | null>(null);
+  const posterTimerRef = useRef(0);
+
+  // Só monta o WebGL2 após o Preloader desmontar completamente (`lb:preloader-done`) ->
+  // 0ms de shader compilation travando o loading ou o dissolve no mobile (o poster WebP já está visível no Hero!)
+  useEffect(() => {
+    if (!enabled) {
+      revealRef.current.factor = 0;
+      return;
+    }
+
+    const isCleared = () =>
+      Boolean(window.__lbPreloaderDone) ||
+      window.__lbPreloaderPhase === "done" ||
+      window.location.pathname === "/bio";
+
+    if (isCleared()) {
+      const frame = requestAnimationFrame(() => setPreloaderCleared(true));
+      return () => cancelAnimationFrame(frame);
+    }
+
+    const release = () => setPreloaderCleared(true);
+
+    window.addEventListener("lb:preloader-done", release, { once: true });
+    const fallback = window.setTimeout(release, 4500);
+
+    return () => {
+      window.removeEventListener("lb:preloader-done", release);
+      window.clearTimeout(fallback);
+    };
+  }, [enabled]);
+
+  useEffect(() => {
+    return () => {
+      revealTweenRef.current?.kill();
+      window.clearTimeout(posterTimerRef.current);
+    };
+  }, []);
 
   const measureSlots = useCallback(() => {
     const sy = window.scrollY;
@@ -168,6 +207,7 @@ export function Home3DTraveler() {
     window.addEventListener("resize", onResize, { passive: true });
     window.addEventListener("lb:refresh", measureSlots);
     window.addEventListener("lb:route-in", measureSlots);
+    window.addEventListener("lb:preloader-reveal", measureSlots);
     window.addEventListener("lb:preloader-done", measureSlots);
     window.addEventListener("scroll", onScroll, { passive: true });
 
@@ -178,42 +218,31 @@ export function Home3DTraveler() {
       window.removeEventListener("resize", onResize);
       window.removeEventListener("lb:refresh", measureSlots);
       window.removeEventListener("lb:route-in", measureSlots);
+      window.removeEventListener("lb:preloader-reveal", measureSlots);
       window.removeEventListener("lb:preloader-done", measureSlots);
       window.removeEventListener("scroll", onScroll);
     };
   }, [enabled, measureSlots]);
 
-  useEffect(() => {
-    if (!enabled) {
-      revealRef.current.factor = 0;
-      return;
-    }
-
-    const isFirstLoad = !window.__lbPreloaderDone;
-    if (!isFirstLoad) {
-      revealRef.current.factor = 1;
-      return;
-    }
-
-    revealRef.current.factor = 0;
-    const tween = gsap.to(revealRef.current, {
-      factor: 1,
-      duration: 0.42,
-      delay: 1.66,
-      ease: "power2.out",
-    });
-
-    return () => {
-      tween.kill();
-    };
-  }, [enabled]);
-
   const handleReady = useCallback(() => {
     measureSlots();
-    ctx?.setTravelerReady(true);
+    revealTweenRef.current?.kill();
+    window.clearTimeout(posterTimerRef.current);
+
+    revealTweenRef.current = gsap.to(revealRef.current, {
+      factor: 1,
+      duration: 0.24,
+      ease: "power2.out",
+      onComplete: () => {
+        // Só oculta o poster estático após o dampOpacity do canvas atingir 1.0 sólido (zero transparência)
+        posterTimerRef.current = window.setTimeout(() => {
+          ctx?.setTravelerReady(true);
+        }, 180);
+      },
+    });
   }, [ctx, measureSlots]);
 
-  if (!enabled || !ctx) return null;
+  if (!enabled || !ctx || !preloaderCleared) return null;
 
   return (
     <div ref={wrapperRef} className="traveler-layer" aria-hidden="true">

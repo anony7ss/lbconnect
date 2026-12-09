@@ -230,9 +230,14 @@ function TravelerModel({
     const fastJump = lastScrollY.current < 0 || Math.abs(sy - lastScrollY.current) > vh * 0.35;
     lastScrollY.current = sy;
 
-    // Aplica opacidade + visibility direto no wrapper CSS (zero fantasma residual após #experiencia)
-    const rawDamp = fastJump ? finalOpacity : THREE.MathUtils.damp(currentOpacity.current, finalOpacity, 14, delta);
-    const dampOpacity = finalOpacity <= 0.005 && rawDamp < 0.025 ? 0 : rawDamp;
+    // Aplica opacidade + visibility direto no wrapper CSS (zero fantasma residual após #experiencia e 1.0 sólido no Hero)
+    const rawDamp = fastJump ? finalOpacity : THREE.MathUtils.damp(currentOpacity.current, finalOpacity, 16, delta);
+    const dampOpacity =
+      finalOpacity <= 0.005 && rawDamp < 0.025
+        ? 0
+        : finalOpacity >= 0.995 && rawDamp > 0.985
+          ? 1
+          : rawDamp;
     currentOpacity.current = dampOpacity;
     if (wrapperRef.current) {
       if (dampOpacity <= 0.004) {

@@ -55,21 +55,35 @@ export function Hero() {
         return () => visTrigger?.kill();
       }
 
-      const isFirstLoad = !window.__lbPreloaderDone;
+      const waitingForPreloader =
+        !window.__lbPreloaderDone &&
+        window.__lbPreloaderPhase !== "revealing" &&
+        window.__lbPreloaderPhase !== "done";
+      const canReceiveGlide = waitingForPreloader && window.scrollY < window.innerHeight * 0.45;
 
-      if (isFirstLoad && modelWrapRef.current) {
+      if (canReceiveGlide && modelWrapRef.current) {
         gsap.set(modelWrapRef.current, { autoAlpha: 0, scale: 0.98 });
       }
 
       let disposed = false;
+      let started = false;
+      let fontsReady = false;
+      let revealReady = !waitingForPreloader;
       let ctx: gsap.Context | undefined;
+      let failsafeTimer = 0;
 
-      document.fonts.ready.then(() => {
-        if (disposed || !sectionRef.current || !motionEnabled()) return;
+      const startHero = () => {
+        if (disposed || started || !fontsReady || !revealReady || !sectionRef.current || !motionEnabled()) {
+          return;
+        }
+        started = true;
+        window.clearTimeout(failsafeTimer);
+        window.removeEventListener("lb:preloader-reveal", onPreloaderReveal);
+        window.removeEventListener("lb:preloader-done", onPreloaderReveal);
 
         ctx = gsap.context(() => {
           const q = gsap.utils.selector(sectionRef);
-          const textDelay = isFirstLoad ? 1.18 : 0.06;
+          const textDelay = canReceiveGlide ? 0.02 : 0.06;
 
           const intro = gsap.timeline({ defaults: { ease: "lbEase" } });
           const titleLines = q<HTMLElement>(".hero-title-line");
@@ -128,17 +142,17 @@ export function Hero() {
               textDelay + 0.18,
             );
 
-          if (isFirstLoad && modelWrapRef.current) {
+          if (canReceiveGlide && modelWrapRef.current) {
             intro.to(
               modelWrapRef.current,
               {
                 autoAlpha: 1,
                 scale: 1,
-                duration: 0.42,
+                duration: 0.28,
                 ease: "power2.out",
                 clearProps: "opacity,visibility,transform",
               },
-              1.66,
+              0.3,
             );
           }
 
@@ -196,10 +210,29 @@ export function Hero() {
               .to(q(".hero-shadow"), { scaleX: 0.65, opacity: 0.08, ease: "none" }, 0);
           });
         }, sectionRef);
+      };
+
+      const onPreloaderReveal = () => {
+        revealReady = true;
+        startHero();
+      };
+
+      if (waitingForPreloader) {
+        window.addEventListener("lb:preloader-reveal", onPreloaderReveal, { once: true });
+        window.addEventListener("lb:preloader-done", onPreloaderReveal, { once: true });
+        failsafeTimer = window.setTimeout(onPreloaderReveal, 4200);
+      }
+
+      document.fonts.ready.then(() => {
+        fontsReady = true;
+        startHero();
       });
 
       return () => {
         disposed = true;
+        window.clearTimeout(failsafeTimer);
+        window.removeEventListener("lb:preloader-reveal", onPreloaderReveal);
+        window.removeEventListener("lb:preloader-done", onPreloaderReveal);
         visTrigger?.kill();
         ctx?.revert();
       };

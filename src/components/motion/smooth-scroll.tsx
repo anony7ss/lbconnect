@@ -395,8 +395,14 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
 
     let idleId = 0;
     let idleTimer = 0;
+    let preloaderWaitTimer = 0;
+    let scheduled = false;
+
     const scheduleSetup = () => {
-      if (disposed) return;
+      if (disposed || scheduled) return;
+      scheduled = true;
+      window.removeEventListener("lb:preloader-done", scheduleSetup);
+      window.clearTimeout(preloaderWaitTimer);
       if (typeof window.requestIdleCallback === "function") {
         idleId = window.requestIdleCallback(setup, { timeout: 220 });
       } else {
@@ -405,7 +411,19 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
     };
 
     const raf = requestAnimationFrame(() => {
-      document.fonts.ready.then(scheduleSetup);
+      document.fonts.ready.then(() => {
+        if (disposed) return;
+        const waitingForPreloader =
+          pathname !== "/bio" &&
+          !window.__lbPreloaderDone &&
+          window.__lbPreloaderPhase !== "done";
+        if (waitingForPreloader) {
+          window.addEventListener("lb:preloader-done", scheduleSetup, { once: true });
+          preloaderWaitTimer = window.setTimeout(scheduleSetup, 4500);
+        } else {
+          scheduleSetup();
+        }
+      });
     });
 
     const onLoad = () => {
@@ -419,6 +437,8 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
       cancelAnimationFrame(raf);
       if (idleId && typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idleId);
       globalThis.clearTimeout(idleTimer);
+      window.clearTimeout(preloaderWaitTimer);
+      window.removeEventListener("lb:preloader-done", scheduleSetup);
       window.removeEventListener("load", onLoad);
       ctx?.revert();
     };
