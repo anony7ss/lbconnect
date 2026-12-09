@@ -43,12 +43,18 @@ type LenisLike = {
 };
 
 let lenisRef: LenisLike | null = null;
+let scrollLockCount = 0;
 
 export const setLenis = (instance: LenisLike | null) => {
   lenisRef = instance;
+  if (instance && scrollLockCount > 0) {
+    instance.stop();
+  }
 };
 
 export const getLenis = () => lenisRef;
+
+export const isScrollLocked = () => scrollLockCount > 0;
 
 export function scrollToTop() {
   lenisRef?.scrollTo(0, { immediate: true });
@@ -78,9 +84,24 @@ export function motionEnabled(): boolean {
   return typeof document === "undefined" || document.documentElement.dataset.motion !== "reduce";
 }
 
-/** Evento ref-counted para travar/destravar scroll em overlays (menu, modais). */
+/**
+ * Trava/destrava scroll ref-counted sem pulo horizontal de layout (compensa a largura exata
+ * da barra de rolagem ANTES de ocultá-la em body, navbar e camadas position:fixed).
+ */
 export const lockScroll = (on: boolean) => {
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent<boolean>("lb:scroll-lock", { detail: on }));
+  if (typeof window === "undefined") return;
+  const root = document.documentElement;
+  const prev = scrollLockCount;
+  scrollLockCount = Math.max(0, scrollLockCount + (on ? 1 : -1));
+
+  if (prev === 0 && scrollLockCount > 0) {
+    const scrollbarW = Math.max(0, window.innerWidth - root.clientWidth);
+    root.style.setProperty("--scrollbar-comp", `${scrollbarW}px`);
+    root.dataset.scrollLock = "1";
+    lenisRef?.stop();
+  } else if (prev > 0 && scrollLockCount === 0) {
+    lenisRef?.start();
+    delete root.dataset.scrollLock;
+    root.style.setProperty("--scrollbar-comp", "0px");
   }
 };

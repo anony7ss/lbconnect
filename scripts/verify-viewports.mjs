@@ -100,6 +100,7 @@ for (const [label, vw, vh, isTouchDev] of [
 
   let cursorVisible = false;
   let dragInteractive = false;
+  let menuShiftMaxPx = 0;
   if (label === "desktop-1440") {
     // Verifica cursor PC (pointermove)
     await page.mouse.move(620, 400);
@@ -157,14 +158,42 @@ for (const [label, vw, vh, isTouchDev] of [
     await page.waitForTimeout(1050);
     await page.screenshot({ path: `docs/captures/home-${label}-footer.png` });
 
-    // Captura menu fullscreen aberto no desktop
+    // Captura menu fullscreen aberto no desktop e mede layout shift horizontal (deve ser 0px!)
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(300);
+    const beforeRect = await page.evaluate(() => {
+      const nav = document.querySelector(".nav-inner")?.getBoundingClientRect();
+      const main = document.querySelector("main")?.getBoundingClientRect();
+      const btn = document.querySelector('button[aria-controls="site-menu"]')?.getBoundingClientRect();
+      return {
+        navW: nav?.width ?? 0,
+        navLeft: nav?.left ?? 0,
+        mainW: main?.width ?? 0,
+        btnRight: btn?.right ?? 0,
+      };
+    });
     await page.getByRole("button", { name: "Abrir menu de navegação" }).click();
     await page.waitForTimeout(750);
+    const duringRect = await page.evaluate(() => {
+      const nav = document.querySelector(".nav-inner")?.getBoundingClientRect();
+      const main = document.querySelector("main")?.getBoundingClientRect();
+      const btn = document.querySelector('button[aria-controls="site-menu"]')?.getBoundingClientRect();
+      return {
+        navW: nav?.width ?? 0,
+        navLeft: nav?.left ?? 0,
+        mainW: main?.width ?? 0,
+        btnRight: btn?.right ?? 0,
+      };
+    });
     await page.screenshot({ path: `docs/captures/home-${label}-menu.png` });
     await page.keyboard.press("Escape");
     await page.waitForTimeout(550);
+    menuShiftMaxPx = Math.max(
+      Math.abs(duringRect.navW - beforeRect.navW),
+      Math.abs(duringRect.navLeft - beforeRect.navLeft),
+      Math.abs(duringRect.mainW - beforeRect.mainW),
+      Math.abs(duringRect.btnRight - beforeRect.btnRight),
+    );
   }
 
   if (label === "mobile-390") {
@@ -232,6 +261,7 @@ for (const [label, vw, vh, isTouchDev] of [
     hasLive3DClass,
     cursorVisible,
     dragInteractive,
+    menuShiftMaxPx,
     initialMapsIframes,
   };
   await ctx.close();
@@ -290,6 +320,12 @@ for (const route of [
 // Captura /catalogo e /catalogo/iphone-15-pro-novo + testa filtros e diálogo de consulta
 await flowPage.goto(`${base}/catalogo`, { waitUntil: "networkidle" });
 await flowPage.screenshot({ path: "docs/captures/catalogo-desktop-1440.png" });
+await flowPage.screenshot({ path: "docs/captures/catalogo-desktop-1440-full.png", fullPage: true });
+await flowPage.setViewportSize({ width: 390, height: 844 });
+await flowPage.waitForTimeout(200);
+await flowPage.screenshot({ path: "docs/captures/catalogo-mobile-390.png" });
+await flowPage.setViewportSize({ width: 1440, height: 900 });
+await flowPage.waitForTimeout(150);
 await flowPage.getByRole("button", { name: "Seminovos" }).click();
 await flowPage.waitForTimeout(200);
 const seminovosText = await flowPage.locator(".catalog-count").textContent();
@@ -308,12 +344,52 @@ await detailPage.getByRole("radio", { name: "Titânio Branco" }).click();
 await detailPage.waitForTimeout(700);
 await detailPage.screenshot({ path: "docs/captures/detalhe-3d-titanio-branco.png" });
 
+await detailPage.goto(`${base}/catalogo/iphone-18-pro-max`, { waitUntil: "networkidle" });
+await detailPage.waitForTimeout(1800);
+const iphone183DReady = await detailPage.locator(".detail-3d-canvas-wrap.is-ready canvas").count().then((c) => c > 0);
+await detailPage.getByRole("radio", { name: "Borgonha" }).click();
+await detailPage.waitForTimeout(700);
+await detailPage.screenshot({ path: "docs/captures/detalhe-3d-iphone-18-borgonha.png" });
+
 await detailPage.goto(`${base}/catalogo/iphone-17-pro`, { waitUntil: "networkidle" });
 await detailPage.waitForTimeout(1800);
 const iphone173DReady = await detailPage.locator(".detail-3d-canvas-wrap.is-ready canvas").count().then((c) => c > 0);
 await detailPage.getByRole("radio", { name: "Laranja-cósmico" }).click();
 await detailPage.waitForTimeout(700);
 await detailPage.screenshot({ path: "docs/captures/detalhe-3d-iphone-17-laranja.png" });
+
+await detailPage.goto(`${base}/catalogo/iphone-16-pro-max`, { waitUntil: "networkidle" });
+await detailPage.waitForTimeout(1800);
+const iphone163DReady = await detailPage.locator(".detail-3d-canvas-wrap.is-ready canvas").count().then((c) => c > 0);
+await detailPage.screenshot({ path: "docs/captures/detalhe-3d-iphone-16-deserto.png" });
+
+await detailPage.goto(`${base}/catalogo/iphone-14-pro-seminovo`, { waitUntil: "networkidle" });
+await detailPage.waitForTimeout(1800);
+const iphone143DReady = await detailPage.locator(".detail-3d-canvas-wrap.is-ready canvas").count().then((c) => c > 0);
+await detailPage.getByRole("radio", { name: "Roxo-Profundo" }).click();
+await detailPage.waitForTimeout(700);
+await detailPage.screenshot({ path: "docs/captures/detalhe-3d-iphone-14-roxo.png" });
+
+await detailPage.goto(`${base}/catalogo/iphone-13-pro-max-seminovo`, { waitUntil: "networkidle" });
+await detailPage.waitForTimeout(1800);
+const iphone133DReady = await detailPage.locator(".detail-3d-canvas-wrap.is-ready canvas").count().then((c) => c > 0);
+await detailPage.getByRole("radio", { name: "Verde-Alpino" }).click();
+await detailPage.waitForTimeout(700);
+await detailPage.screenshot({ path: "docs/captures/detalhe-3d-iphone-13-verde.png" });
+
+await detailPage.goto(`${base}/catalogo/iphone-12-pro-seminovo`, { waitUntil: "networkidle" });
+await detailPage.waitForTimeout(1800);
+const iphone123DReady = await detailPage.locator(".detail-3d-canvas-wrap.is-ready canvas").count().then((c) => c > 0);
+await detailPage.getByRole("radio", { name: "Dourado" }).click();
+await detailPage.waitForTimeout(700);
+await detailPage.screenshot({ path: "docs/captures/detalhe-3d-iphone-12-dourado.png" });
+
+await detailPage.goto(`${base}/catalogo/iphone-11-seminovo`, { waitUntil: "networkidle" });
+await detailPage.waitForTimeout(1800);
+const iphone113DReady = await detailPage.locator(".detail-3d-canvas-wrap.is-ready canvas").count().then((c) => c > 0);
+await detailPage.getByRole("radio", { name: "(PRODUCT)RED" }).click();
+await detailPage.waitForTimeout(700);
+await detailPage.screenshot({ path: "docs/captures/detalhe-3d-iphone-11-vermelho.png" });
 
 await detailPage.goto(`${base}/catalogo/iphone-duo`, { waitUntil: "networkidle" });
 await detailPage.waitForTimeout(1800);
@@ -383,7 +459,13 @@ const summary = {
   routes: routesOk,
   secondaryThreeLeaks: secondaryRequests,
   detail3DReady,
+  iphone183DReady,
   iphone173DReady,
+  iphone163DReady,
+  iphone143DReady,
+  iphone133DReady,
+  iphone123DReady,
+  iphone113DReady,
   duoCatalog3DReady,
   assistencia3DReady,
   sobre3DReady,

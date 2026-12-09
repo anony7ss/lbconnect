@@ -3,7 +3,17 @@ import { z } from "zod";
 export const deviceConditionSchema = z.enum(["novo", "seminovo"]);
 export const availabilityStatusSchema = z.enum(["disponivel", "sob-consulta", "esgotado"]);
 export const productCategorySchema = z.enum(["iphone", "acessorio", "apple"]);
-export const device3DModelSchema = z.enum(["iphone-15-pro", "iphone-17-pro", "iphone-duo"]);
+export const device3DModelSchema = z.enum([
+  "iphone-11",
+  "iphone-12-pro",
+  "iphone-13-pro-max",
+  "iphone-14-pro",
+  "iphone-15-pro",
+  "iphone-16-pro-max",
+  "iphone-17-pro",
+  "iphone-18-pro-max",
+  "iphone-duo",
+]);
 
 export const colorVariantSchema = z.object({
   id: z.string().min(1),

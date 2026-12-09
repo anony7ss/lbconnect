@@ -27,7 +27,7 @@ export function getFamilies(): string[] {
 }
 
 export function getStorageOptions(): string[] {
-  const order = ["64 GB", "128 GB", "256 GB", "512 GB", "1 TB"];
+  const order = ["64 GB", "128 GB", "256 GB", "512 GB", "1 TB", "2 TB"];
   const unique = Array.from(new Set(catalog.flatMap((item) => item.storageOptions)));
   return unique.sort((a, b) => {
     const ia = order.indexOf(a);

@@ -66,6 +66,13 @@ export function DeviceDetail({ item, related }: DeviceDetailProps) {
                 deviceName={item.name}
                 fallbackImage={fallbackImg}
               />
+              <p className="detail-demo-note" role="note">
+                <span className="catalog-demo-dot" aria-hidden="true" />
+                <span>
+                  Modelo 3D demonstrativo para referência visual de formato e cores. Disponibilidade, acabamento real e
+                  estado do aparelho são confirmados pela equipe {brand.name}.
+                </span>
+              </p>
             </div>
 
             <div className="detail-info">

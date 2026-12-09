@@ -7,15 +7,39 @@ import type { Device3DModel } from "@/types/catalog";
 import { getEnvResolution, getRecommendedDpr } from "@/lib/webgl";
 
 const MODEL_PATHS: Record<Device3DModel, string> = {
+  "iphone-11": "/models/iphone-11.opt.glb",
+  "iphone-12-pro": "/models/iphone-12-pro.opt.glb",
+  "iphone-13-pro-max": "/models/iphone-13-pro-max.opt.glb",
+  "iphone-14-pro": "/models/iphone-14-pro.opt.glb",
   "iphone-15-pro": "/models/iphone-15-pro.opt.glb",
-  "iphone-17-pro": "/models/iphone-pro-silver.opt.glb",
+  "iphone-16-pro-max": "/models/iphone-16-pro-max.opt.glb",
+  "iphone-17-pro": "/models/iphone-17-pro.opt.glb",
+  "iphone-18-pro-max": "/models/iphone-pro-silver.opt.glb",
   "iphone-duo": "/models/iphone-duo.opt.glb",
 };
 
 const TARGET_SIZES: Record<Device3DModel, number> = {
+  "iphone-11": 0.158,
+  "iphone-12-pro": 0.16,
+  "iphone-13-pro-max": 0.16,
+  "iphone-14-pro": 0.16,
   "iphone-15-pro": 0.16,
+  "iphone-16-pro-max": 0.16,
   "iphone-17-pro": 0.16,
+  "iphone-18-pro-max": 0.16,
   "iphone-duo": 0.156,
+};
+
+const INITIAL_ROTATIONS: Record<Device3DModel, [number, number, number]> = {
+  "iphone-11": [-0.04, Math.PI * 0.14, 0],
+  "iphone-12-pro": [-0.04, Math.PI * 1.14, 0],
+  "iphone-13-pro-max": [-0.04, Math.PI * 0.14, 0],
+  "iphone-14-pro": [-0.04, Math.PI * 0.14, 0],
+  "iphone-15-pro": [-0.04, Math.PI * 0.14, 0],
+  "iphone-16-pro-max": [-0.04, Math.PI * 1.64, 0],
+  "iphone-17-pro": [-0.04, Math.PI * 0.14, 0],
+  "iphone-18-pro-max": [-0.03, Math.PI * 1.14, 0],
+  "iphone-duo": [0.05, -0.36, 0],
 };
 
 export interface Detail3DState {
@@ -38,12 +62,11 @@ interface FinishPalette {
 }
 
 /**
- * Paletas reais calibradas sob iluminação de estúdio 100% neutra (sem dominante azul):
- * - iPhone 15 Pro: Titânio Preto, Titânio Natural, Titânio Azul, Titânio Branco
- * - iPhone 17 Pro / Pro Max: Prateado, Laranja-cósmico, Azul-intenso
- * - iPhone Duo: Prateado, Titânio Preto, Titânio Natural, Azul-intenso
+ * Paletas oficiais Apple Brasil calibradas sob iluminação de estúdio 100% neutra (sem dominante azul):
+ * Cobrem todas as gerações presentes no catálogo 3D da LB CONNECT (iPhone 11 até 18 Pro Max + Duo).
  */
 const FINISH_PALETTES: Record<string, FinishPalette> = {
+  // Titânio (15 Pro / 16 Pro Max / 18 Pro Max / Duo)
   "titanio-preto": {
     back: "#1d1d1f",
     bump: "#161618",
@@ -76,49 +99,177 @@ const FINISH_PALETTES: Record<string, FinishPalette> = {
     metalness: 0.8,
     roughness: 0.24,
   },
+  "titanio-deserto": {
+    back: "#e5dacb",
+    bump: "#d8cbb8",
+    frame: "#bfa688",
+    trim: "#d3c4b0",
+    metalness: 0.84,
+    roughness: 0.27,
+  },
+
+  // Linha 17 Pro & 18 Pro Max
+  "laranja-cosmico": {
+    back: "#e58149",
+    bump: "#bd531e",
+    frame: "#d46228",
+    trim: "#f5b085",
+    metalness: 0.72,
+    roughness: 0.31,
+  },
+  "azul-intenso": {
+    back: "#293f5f",
+    bump: "#1b2b42",
+    frame: "#223552",
+    trim: "#4c6891",
+    metalness: 0.78,
+    roughness: 0.3,
+  },
+  borgonha: {
+    back: "#611b29",
+    bump: "#49121e",
+    frame: "#6d2232",
+    trim: "#943b4d",
+    metalness: 0.8,
+    roughness: 0.28,
+  },
   prateado: {
     back: "#e6e6e4",
     bump: "#d8d8d6",
     frame: "#dcdcd9",
     trim: "#f4f4f2",
-    metalness: 0.84,
-    roughness: 0.26,
+    metalness: 0.86,
+    roughness: 0.24,
   },
-  "laranja-cosmico": {
-    back: "#de6d33",
-    bump: "#c95c24",
-    frame: "#d4642c",
-    trim: "#f08d58",
-    metalness: 0.76,
-    roughness: 0.3,
+
+  // Linha 14 Pro
+  "preto-espacial": {
+    back: "#232326",
+    bump: "#1a1a1d",
+    frame: "#2b2b2f",
+    trim: "#3d3d42",
+    metalness: 0.86,
+    roughness: 0.2,
   },
-  "azul-intenso": {
-    back: "#233652",
-    bump: "#1b2b42",
-    frame: "#283e5d",
-    trim: "#445f85",
-    metalness: 0.8,
-    roughness: 0.3,
+  "roxo-profundo": {
+    back: "#594c67",
+    bump: "#463a54",
+    frame: "#4e415c",
+    trim: "#3a3047",
+    metalness: 0.86,
+    roughness: 0.2,
+  },
+
+  // Linha 12 Pro & 13 Pro Max (aço inoxidável cirúrgico)
+  "azul-sierra": {
+    back: "#a5c0d9",
+    bump: "#8fb0cf",
+    frame: "#9cb9d4",
+    trim: "#6b88a4",
+    metalness: 0.88,
+    roughness: 0.16,
+  },
+  "azul-pacifico": {
+    back: "#2f576a",
+    bump: "#254657",
+    frame: "#2a4f61",
+    trim: "#1d3a47",
+    metalness: 0.88,
+    roughness: 0.16,
+  },
+  "verde-alpino": {
+    back: "#4c5c4a",
+    bump: "#3c4a3b",
+    frame: "#455543",
+    trim: "#324031",
+    metalness: 0.88,
+    roughness: 0.16,
+  },
+  grafite: {
+    back: "#464543",
+    bump: "#383735",
+    frame: "#403f3d",
+    trim: "#2d2c2b",
+    metalness: 0.88,
+    roughness: 0.16,
+  },
+  dourado: {
+    back: "#f3e6cc",
+    bump: "#e4d2b0",
+    frame: "#e2c896",
+    trim: "#c9ae78",
+    metalness: 0.9,
+    roughness: 0.15,
+  },
+
+  // Linha 11 (vidro traseiro brilhante + alumínio anodizado)
+  roxo: {
+    back: "#cfc4e3",
+    bump: "#bfb2d6",
+    frame: "#bfb1d8",
+    trim: "#9287a6",
+    metalness: 0.72,
+    roughness: 0.34,
   },
   preto: {
     back: "#1d1d1f",
     bump: "#161618",
     frame: "#262628",
-    trim: "#38383b",
-    metalness: 0.76,
+    trim: "#444448",
+    metalness: 0.72,
     roughness: 0.35,
   },
-  azul: {
-    back: "#c8dcef",
-    bump: "#b8cfe5",
-    frame: "#b2cae0",
-    trim: "#9ab6d1",
-    metalness: 0.76,
-    roughness: 0.27,
+  branco: {
+    back: "#f5f4f0",
+    bump: "#e8e6e0",
+    frame: "#e4e3df",
+    trim: "#b8b7b2",
+    metalness: 0.72,
+    roughness: 0.32,
+  },
+  verde: {
+    back: "#b4e1ce",
+    bump: "#a0d3be",
+    frame: "#9fd1bc",
+    trim: "#729e8c",
+    metalness: 0.72,
+    roughness: 0.34,
+  },
+  amarelo: {
+    back: "#fbe58b",
+    bump: "#ebd271",
+    frame: "#ecd578",
+    trim: "#b8a350",
+    metalness: 0.72,
+    roughness: 0.34,
+  },
+  vermelho: {
+    back: "#c82333",
+    bump: "#a81b29",
+    frame: "#b81f2e",
+    trim: "#e66c78",
+    metalness: 0.72,
+    roughness: 0.34,
   },
 };
 
-// Mapeamentos exatos dos materiais de cada modelo GLB
+// Mapeamentos exatos dos materiais PBR de cada modelo GLB
+const IPHONE11_BACK = new Set(["cpCRQJEjwskJfrh", "GxwCmSgPoHeWcJP"]);
+const IPHONE11_BUMP = new Set(["lAnurazBaSrgctP", "ymzWHUdxAtfTJpO", "uYkxRuVXsETgcDZ"]);
+const IPHONE11_COAT = new Set(["zxfwxKHwauVfXRZ", "iqBhVDhZFwZMJQW"]);
+const IPHONE11_FRAME = new Set(["rjZBcwgXmeNssMr", "XQgLyqgSmnudXQJ", "daWPeTsFgjqatVY"]);
+const IPHONE11_TRIM = new Set(["HeITATdTtCnXcQK", "kwzRnYDwxrnKgVV"]);
+
+const IPHONE12_BACK = new Set(["Body"]);
+const IPHONE12_BUMP = new Set(["PacificBlue", "Flash2", "Antenna"]);
+const IPHONE12_FRAME = new Set(["BodyFrame"]);
+const IPHONE12_TRIM = new Set(["Logo"]);
+
+const IPHONE13_BACK = new Set(["Body"]);
+const IPHONE13_BUMP = new Set(["Camera_Frame", "Camera_Frame.001", "Antenna"]);
+const IPHONE13_FRAME = new Set(["Frame", "Frame2"]);
+const IPHONE13_TRIM = new Set(["Logo"]);
+
 const IPHONE15_BACK = new Set(["oZRkkORNzkufnGD", "yhcAXNGcJWCqtIS"]);
 const IPHONE15_BUMP = new Set(["bCgzXjHOanGdTFV", "fkUApOHLQsMUdfd", "mcPrzcBUcdqUybC", "eHgELfGhsUorIYR"]);
 const IPHONE15_FRAME = new Set([
@@ -131,8 +282,17 @@ const IPHONE15_FRAME = new Set([
 const IPHONE15_TRIM = new Set(["dwrMminMXjXXeek"]);
 const IPHONE15_GLASS_COAT = "ZQfGMLaFcpPaLMU";
 
-const IPHONE17_BACK = new Set(["COLOUR_Silver_Backpanel"]);
-const IPHONE17_FRAME = new Set([
+const IPHONE16_BACK = new Set(["basecolor.001"]);
+const IPHONE16_FRAME = new Set(["metalframe.002"]);
+const IPHONE16_TRIM = new Set(["apple_logo.001"]);
+
+const IPHONE17_BACK = new Set(["Frosted_glass"]);
+const IPHONE17_BUMP = new Set(["Plastic_antena"]);
+const IPHONE17_FRAME = new Set(["Anodized_aluminum", "Metal_Screw"]);
+const IPHONE17_TRIM = new Set(["Glass_tint"]);
+
+const IPHONE18_BACK = new Set(["COLOUR_Silver_Backpanel"]);
+const IPHONE18_FRAME = new Set([
   "COLOUR_Silver_Side_Panel",
   "COLOUR_Silver_Side_Panel_Gloss",
   "COLOUR_Silver_Aniso",
@@ -142,10 +302,91 @@ const IPHONE17_FRAME = new Set([
   "COLOUR_Silver_Screws",
   "BASE_Silver_Plastic",
 ]);
-const IPHONE17_TRIM = new Set(["COLOUR_Silver_Apple"]);
+const IPHONE18_TRIM = new Set(["COLOUR_Silver_Apple"]);
 
 const DUO_BACK = new Set(["apple-material"]);
 const DUO_FRAME = new Set(["apple-material-sides", "apple-material-sides-lighter", "apple-material-sides-darker"]);
+
+/**
+ * Gera uma textura tintada em canvas para o atlas único do iPhone 14 Pro,
+ * preservando 100% da tela frontal, Dynamic Island, flash e lentes pretas intactas.
+ */
+function buildIPhone14TintedTexture(
+  sourceTexture: THREE.Texture,
+  palette: FinishPalette,
+): THREE.CanvasTexture | null {
+  const img = sourceTexture.image as HTMLImageElement | ImageBitmap | HTMLCanvasElement | undefined;
+  if (!img || typeof document === "undefined") return null;
+
+  const width = "naturalWidth" in img ? img.naturalWidth : img.width;
+  const height = "naturalHeight" in img ? img.naturalHeight : img.height;
+  if (!width || !height) return null;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return null;
+
+  ctx.drawImage(img, 0, 0, width, height);
+  const frame = ctx.getImageData(0, 0, width, height);
+  const data = frame.data;
+
+  const cBack = new THREE.Color(palette.back);
+  const cBump = new THREE.Color(palette.bump);
+  const cTrim = new THREE.Color(palette.trim);
+
+  const screenX0 = Math.floor(width * 0.625);
+  const screenX1 = Math.ceil(width * 0.948);
+  const screenY1 = Math.ceil(height * 0.665);
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      // Preserva a tela OLED frontal e Dynamic Island pixel a pixel
+      if (x >= screenX0 && x <= screenX1 && y <= screenY1) continue;
+
+      const idx = (y * width + x) * 4;
+      const r = data[idx];
+      const g = data[idx + 1];
+      const b = data[idx + 2];
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      const chroma = max - min;
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+
+      // Mantém reflexos coloridos das lentes, flash quente e pretos puros das bordas/câmeras
+      if (chroma > 20 || lum < 24 || lum > 200) continue;
+
+      let target = cBack;
+      let gain = 1;
+      if (lum < 60) {
+        // Maçã traseira e frisos escuros
+        target = cTrim;
+        gain = Math.max(0.65, Math.min(1.15, lum / 44));
+      } else if (lum > 112) {
+        // Plateau de câmeras e aro metálico
+        target = cBump;
+        gain = Math.max(0.85, Math.min(1.15, lum / 128));
+      } else {
+        // Vidro traseiro principal
+        target = cBack;
+        gain = Math.max(0.82, Math.min(1.16, lum / 88));
+      }
+
+      data[idx] = Math.min(255, Math.round(target.r * 255 * gain));
+      data[idx + 1] = Math.min(255, Math.round(target.g * 255 * gain));
+      data[idx + 2] = Math.min(255, Math.round(target.b * 255 * gain));
+    }
+  }
+
+  ctx.putImageData(frame, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.flipY = sourceTexture.flipY;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
 
 /**
  * Calcula o bounding box exato no espaço LOCAL de `root` (imune à rotação/posição do grupo pai).
@@ -200,8 +441,9 @@ function ColorableDeviceModel({ model3d, duoPose, colorId, colorHex, stateRef, o
   const { scene } = useGLTF(url);
   const groupRef = useRef<THREE.Group>(null);
   const notified = useRef(false);
+  const ip14TexCacheRef = useRef<Map<string, THREE.CanvasTexture>>(new Map());
 
-  const { clonedScene, matGroups } = useMemo(() => {
+  const { clonedScene, matGroups, ip14Atlas } = useMemo(() => {
     const clone = scene.clone(true);
     const groups = {
       back: [] as THREE.MeshStandardMaterial[],
@@ -209,6 +451,7 @@ function ColorableDeviceModel({ model3d, duoPose, colorId, colorHex, stateRef, o
       frame: [] as THREE.MeshStandardMaterial[],
       trim: [] as THREE.MeshStandardMaterial[],
     };
+    let atlasRef: { mat: THREE.MeshStandardMaterial; originalMap: THREE.Texture } | null = null;
 
     clone.traverse((obj) => {
       if (!(obj as THREE.Mesh).isMesh) return;
@@ -222,7 +465,86 @@ function ColorableDeviceModel({ model3d, duoPose, colorId, colorHex, stateRef, o
         const m = raw.clone() as THREE.MeshStandardMaterial;
         if ("envMapIntensity" in m) m.envMapIntensity = 1.35;
 
-        if (model3d === "iphone-15-pro") {
+        if (model3d === "iphone-11") {
+          if (IPHONE11_BACK.has(m.name)) {
+            m.map = null;
+            m.roughness = m.name === "cpCRQJEjwskJfrh" ? 0.18 : 0.28;
+            m.metalness = 0.08;
+            groups.back.push(m);
+          } else if (IPHONE11_COAT.has(m.name)) {
+            m.map = null;
+            m.transparent = true;
+            m.opacity = 0.32;
+            m.roughness = m.name === "zxfwxKHwauVfXRZ" ? 0.08 : 0.22;
+            m.metalness = 0.18;
+            groups.back.push(m);
+          } else if (IPHONE11_BUMP.has(m.name)) {
+            m.map = null;
+            m.roughness = 0.44;
+            m.metalness = 0.35;
+            groups.bump.push(m);
+          } else if (IPHONE11_FRAME.has(m.name)) {
+            m.map = null;
+            groups.frame.push(m);
+          } else if (IPHONE11_TRIM.has(m.name)) {
+            m.map = null;
+            m.roughness = 0.12;
+            m.metalness = 0.72;
+            groups.trim.push(m);
+          }
+        } else if (model3d === "iphone-12-pro") {
+          if (IPHONE12_BACK.has(m.name)) {
+            m.map = null;
+            m.roughness = 0.42;
+            m.metalness = 0.24;
+            groups.back.push(m);
+          } else if (IPHONE12_BUMP.has(m.name)) {
+            m.map = null;
+            m.roughness = m.name === "Antenna" ? 0.68 : 0.18;
+            m.metalness = m.name === "Antenna" ? 0.18 : 0.42;
+            groups.bump.push(m);
+          } else if (IPHONE12_FRAME.has(m.name)) {
+            m.map = null;
+            groups.frame.push(m);
+          } else if (IPHONE12_TRIM.has(m.name)) {
+            m.map = null;
+            m.roughness = 0.08;
+            m.metalness = 0.92;
+            groups.trim.push(m);
+          }
+        } else if (model3d === "iphone-13-pro-max") {
+          if (IPHONE13_BACK.has(m.name)) {
+            m.map = null;
+            m.roughness = 0.44;
+            m.metalness = 0.24;
+            groups.back.push(m);
+          } else if (IPHONE13_BUMP.has(m.name)) {
+            m.map = null;
+            m.roughness = m.name === "Antenna" ? 0.7 : 0.14;
+            m.metalness = m.name === "Antenna" ? 0.18 : 0.4;
+            groups.bump.push(m);
+          } else if (m.name === "Glass") {
+            m.transparent = true;
+            m.opacity = 0.08;
+            m.roughness = 0.08;
+            groups.bump.push(m);
+          } else if (IPHONE13_FRAME.has(m.name)) {
+            m.map = null;
+            groups.frame.push(m);
+          } else if (IPHONE13_TRIM.has(m.name)) {
+            m.map = null;
+            m.roughness = 0.08;
+            m.metalness = 0.92;
+            groups.trim.push(m);
+          }
+        } else if (model3d === "iphone-14-pro") {
+          // Força sólido opaco com depthWrite para impedir qualquer vazamento das câmeras na tela
+          m.transparent = false;
+          m.depthWrite = true;
+          if (m.map && !atlasRef) {
+            atlasRef = { mat: m, originalMap: m.map };
+          }
+        } else if (model3d === "iphone-15-pro") {
           if (IPHONE15_BACK.has(m.name)) {
             m.map = null;
             m.roughness = 0.42;
@@ -252,16 +574,51 @@ function ColorableDeviceModel({ model3d, duoPose, colorId, colorHex, stateRef, o
             m.map = null;
             groups.trim.push(m);
           }
+        } else if (model3d === "iphone-16-pro-max") {
+          if (IPHONE16_BACK.has(m.name)) {
+            m.map = null;
+            m.roughness = 0.4;
+            m.metalness = 0.16;
+            groups.back.push(m);
+          } else if (IPHONE16_FRAME.has(m.name)) {
+            m.map = null;
+            groups.frame.push(m);
+          } else if (IPHONE16_TRIM.has(m.name)) {
+            m.map = null;
+            m.roughness = 0.12;
+            m.metalness = 0.42;
+            groups.trim.push(m);
+          }
         } else if (model3d === "iphone-17-pro") {
           if (IPHONE17_BACK.has(m.name)) {
             m.map = null;
-            m.roughness = 0.34;
-            m.metalness = 0.18;
+            m.roughness = 0.38;
+            m.metalness = 0.12;
             groups.back.push(m);
+          } else if (IPHONE17_BUMP.has(m.name)) {
+            m.map = null;
+            m.roughness = 0.5;
+            m.metalness = 0.22;
+            groups.bump.push(m);
           } else if (IPHONE17_FRAME.has(m.name)) {
             m.map = null;
             groups.frame.push(m);
           } else if (IPHONE17_TRIM.has(m.name)) {
+            m.map = null;
+            m.roughness = 0.12;
+            m.metalness = 0.36;
+            groups.trim.push(m);
+          }
+        } else if (model3d === "iphone-18-pro-max") {
+          if (IPHONE18_BACK.has(m.name)) {
+            m.map = null;
+            m.roughness = 0.34;
+            m.metalness = 0.18;
+            groups.back.push(m);
+          } else if (IPHONE18_FRAME.has(m.name)) {
+            m.map = null;
+            groups.frame.push(m);
+          } else if (IPHONE18_TRIM.has(m.name)) {
             m.map = null;
             m.roughness = 0.14;
             m.metalness = 0.45;
@@ -286,7 +643,7 @@ function ColorableDeviceModel({ model3d, duoPose, colorId, colorHex, stateRef, o
       mesh.material = Array.isArray(mesh.material) ? nextMats : nextMats[0];
     });
 
-    return { clonedScene: clone, matGroups: groups };
+    return { clonedScene: clone, matGroups: groups, ip14Atlas: atlasRef };
   }, [scene, model3d]);
 
   // Normaliza escala e centraliza exatamente na origem local (imune à rotação do grupo pai)
@@ -321,17 +678,42 @@ function ColorableDeviceModel({ model3d, duoPose, colorId, colorHex, stateRef, o
     clonedScene.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
   }, [clonedScene, model3d, duoPose]);
 
-  const targetColors = useMemo(() => {
-    const p = resolvePalette(colorId, colorHex);
-    return {
-      back: new THREE.Color(p.back),
-      bump: new THREE.Color(p.bump),
-      frame: new THREE.Color(p.frame),
-      trim: new THREE.Color(p.trim),
-      metalness: p.metalness,
-      roughness: p.roughness,
-    };
-  }, [colorId, colorHex]);
+  const palette = useMemo(() => resolvePalette(colorId, colorHex), [colorId, colorHex]);
+
+  const targetColors = useMemo(
+    () => ({
+      back: new THREE.Color(palette.back),
+      bump: new THREE.Color(palette.bump),
+      frame: new THREE.Color(palette.frame),
+      trim: new THREE.Color(palette.trim),
+      metalness: palette.metalness,
+      roughness: palette.roughness,
+    }),
+    [palette],
+  );
+
+  // Troca de cor via CanvasTexture isolada no atlas do iPhone 14 Pro (mantém tela/lentes 100% preservadas)
+  useEffect(() => {
+    if (model3d !== "iphone-14-pro" || !ip14Atlas) return;
+    if (colorId === "preto-espacial") {
+      ip14Atlas.mat.map = ip14Atlas.originalMap;
+      ip14Atlas.mat.needsUpdate = true;
+      return;
+    }
+    const cache = ip14TexCacheRef.current;
+    let tinted = cache.get(colorId);
+    if (!tinted) {
+      const built = buildIPhone14TintedTexture(ip14Atlas.originalMap, palette);
+      if (built) {
+        cache.set(colorId, built);
+        tinted = built;
+      }
+    }
+    if (tinted) {
+      ip14Atlas.mat.map = tinted;
+      ip14Atlas.mat.needsUpdate = true;
+    }
+  }, [model3d, ip14Atlas, colorId, palette]);
 
   // Aplica a cor inicial imediatamente no 1º frame sem flash
   useEffect(() => {
@@ -346,9 +728,12 @@ function ColorableDeviceModel({ model3d, duoPose, colorId, colorHex, stateRef, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [matGroups]);
 
-  // Descarta apenas materiais clonados (nunca mesh.geometry, compartilhado no cache useGLTF)
+  // Descarta apenas materiais clonados e texturas dinâmicas (nunca mesh.geometry do cache useGLTF)
   useEffect(() => {
+    const cache = ip14TexCacheRef.current;
     return () => {
+      cache.forEach((tex) => tex.dispose());
+      cache.clear();
       clonedScene.traverse((obj) => {
         if ((obj as THREE.Mesh).isMesh) {
           const mesh = obj as THREE.Mesh;
@@ -412,12 +797,7 @@ function ColorableDeviceModel({ model3d, duoPose, colorId, colorHex, stateRef, o
     group.position.y = Math.sin(state.clock.elapsedTime * 1.4) * 0.0022;
   });
 
-  const initialRot: [number, number, number] =
-    model3d === "iphone-17-pro"
-      ? [-0.03, Math.PI * 1.14, 0]
-      : model3d === "iphone-duo"
-        ? [0.05, -0.36, 0]
-        : [-0.04, Math.PI * 0.14, 0];
+  const initialRot = INITIAL_ROTATIONS[model3d];
 
   return (
     <group ref={groupRef} rotation={initialRot}>
@@ -460,13 +840,13 @@ export default function Device3DCanvas({
         alpha: true,
         powerPreference: "high-performance",
         toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: 1.22,
+        toneMappingExposure: 1.2,
       }}
       aria-label="Visualizador 3D interativo do iPhone"
     >
-      {/* Iluminação de estúdio 100% neutra (sem luz azul) para fidelidade real de Titânio Preto, Natural, Laranja e Prata */}
+      {/* Iluminação de estúdio 100% neutra (sem luz azul) para fidelidade real em todas as cores Apple */}
       <ambientLight intensity={0.56} color="#ffffff" />
-      <directionalLight position={[1.8, 2.5, 2.8]} intensity={2.15} color="#ffffff" />
+      <directionalLight position={[1.8, 2.5, 2.8]} intensity={2.1} color="#ffffff" />
       <directionalLight position={[-1.6, 1.4, -1.8]} intensity={1.85} color="#ffffff" />
       <directionalLight position={[-1.4, 0.7, 1.8]} intensity={0.95} color="#f8f8f7" />
       <Environment resolution={envRes} frames={1}>

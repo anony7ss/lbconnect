@@ -54,15 +54,15 @@ scene.environment = envTex;
 const camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 0.01, 10);
 camera.position.set(0, 0, 0.31);
 
-const amb = new THREE.AmbientLight(0xeef3fa, 0.45);
+const amb = new THREE.AmbientLight(0xffffff, 0.56);
 scene.add(amb);
 const key = new THREE.DirectionalLight(0xffffff, 2.15);
 key.position.set(1.5, 2.4, 2.7);
 scene.add(key);
-const rimBlue = new THREE.DirectionalLight(0x0a83cd, 1.15);
-rimBlue.position.set(-1.1, 0.7, 1.5);
-scene.add(rimBlue);
-const rimWhite = new THREE.DirectionalLight(0xffffff, 1.9);
+const fill = new THREE.DirectionalLight(0xf8f8f7, 1.0);
+fill.position.set(-1.3, 0.7, 1.6);
+scene.add(fill);
+const rimWhite = new THREE.DirectionalLight(0xffffff, 1.85);
 rimWhite.position.set(-1.8, 1.8, -1.6);
 scene.add(rimWhite);
 
@@ -72,7 +72,7 @@ scene.add(group);
 const loader = new GLTFLoader();
 let currentModel = null;
 
-window.__loadModel = (url, visibleChildIndex = null) => new Promise((resolve, reject) => {
+window.__loadModel = (url, visibleChildIndex = null, materialOverrides = null) => new Promise((resolve, reject) => {
   if (currentModel) {
     group.remove(currentModel);
     currentModel = null;
@@ -112,7 +112,18 @@ window.__loadModel = (url, visibleChildIndex = null) => new Promise((resolve, re
     model.traverse((obj) => {
       if (obj.isMesh) {
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-        mats.forEach((m) => { if (m && "envMapIntensity" in m) m.envMapIntensity = 1.35; });
+        mats.forEach((m) => {
+          if (!m) return;
+          if ("envMapIntensity" in m) m.envMapIntensity = 1.35;
+          const ov = materialOverrides?.[m.name];
+          if (ov) {
+            if (ov.clearMap) m.map = null;
+            if (ov.color) m.color.set(ov.color);
+            if (typeof ov.metalness === "number") m.metalness = ov.metalness;
+            if (typeof ov.roughness === "number") m.roughness = ov.roughness;
+            m.needsUpdate = true;
+          }
+        });
       }
     });
     holder.add(model);
@@ -240,15 +251,129 @@ const shots = [
     pose: { bg: null, rotX: 0.06, rotY: -0.32, rotZ: -0.02, camZ: 0.33, exposure: 1.22 },
     omitBg: true,
   },
+  // Novos modelos do catálogo com orientações verificadas e acabamentos reais calibrados
+  {
+    name: "iphone-11-back",
+    model: "/public/models/iphone-11.opt.glb",
+    out: path.join(catalogDir, "iphone-11-back-cutout.webp"),
+    pose: { bg: null, rotX: -0.04, rotY: Math.PI * 0.14, rotZ: 0.04, camZ: 0.32, exposure: 1.18 },
+    materialOverrides: {
+      cpCRQJEjwskJfrh: { color: "#cec3e2", metalness: 0.06, roughness: 0.22 },
+      GxwCmSgPoHeWcJP: { color: "#c3b7d8", metalness: 0.08, roughness: 0.3 },
+      zxfwxKHwauVfXRZ: { color: "#d5cbec", metalness: 0.2, roughness: 0.08 },
+      iqBhVDhZFwZMJQW: { color: "#c9bddf", metalness: 0.16, roughness: 0.24 },
+      rjZBcwgXmeNssMr: { color: "#bfb2d8", metalness: 0.72, roughness: 0.34 },
+      XQgLyqgSmnudXQJ: { color: "#bfb2d8", metalness: 0.72, roughness: 0.34 },
+      daWPeTsFgjqatVY: { color: "#7f7298", metalness: 0.72, roughness: 0.38 },
+      lAnurazBaSrgctP: { color: "#8e81a8", metalness: 0.4, roughness: 0.45 },
+      ymzWHUdxAtfTJpO: { color: "#a699be", metalness: 0.4, roughness: 0.42 },
+      uYkxRuVXsETgcDZ: { color: "#7f7298", metalness: 0.4, roughness: 0.45 },
+    },
+    omitBg: true,
+  },
+  {
+    name: "iphone-11-front",
+    model: "/public/models/iphone-11.opt.glb",
+    out: path.join(catalogDir, "iphone-11-front-cutout.webp"),
+    pose: { bg: null, rotX: 0.04, rotY: Math.PI * 1.14, rotZ: -0.03, camZ: 0.32, exposure: 1.18 },
+    materialOverrides: {
+      cpCRQJEjwskJfrh: { color: "#cec3e2", metalness: 0.06, roughness: 0.22 },
+      rjZBcwgXmeNssMr: { color: "#bfb2d8", metalness: 0.72, roughness: 0.34 },
+      XQgLyqgSmnudXQJ: { color: "#bfb2d8", metalness: 0.72, roughness: 0.34 },
+    },
+    omitBg: true,
+  },
+  {
+    name: "iphone-12-pro-back",
+    model: "/public/models/iphone-12-pro.opt.glb",
+    out: path.join(catalogDir, "iphone-12-pro-back-cutout.webp"),
+    pose: { bg: null, rotX: -0.04, rotY: Math.PI * 1.14, rotZ: 0.04, camZ: 0.32, exposure: 1.24 },
+    omitBg: true,
+  },
+  {
+    name: "iphone-12-pro-front",
+    model: "/public/models/iphone-12-pro.opt.glb",
+    out: path.join(catalogDir, "iphone-12-pro-front-cutout.webp"),
+    pose: { bg: null, rotX: 0.04, rotY: Math.PI * 0.14, rotZ: -0.03, camZ: 0.32, exposure: 1.24 },
+    omitBg: true,
+  },
+  {
+    name: "iphone-13-pro-max-back",
+    model: "/public/models/iphone-13-pro-max.opt.glb",
+    out: path.join(catalogDir, "iphone-13-pro-max-back-cutout.webp"),
+    pose: { bg: null, rotX: -0.04, rotY: Math.PI * 0.14, rotZ: 0.04, camZ: 0.32, exposure: 1.22 },
+    omitBg: true,
+  },
+  {
+    name: "iphone-13-pro-max-front",
+    model: "/public/models/iphone-13-pro-max.opt.glb",
+    out: path.join(catalogDir, "iphone-13-pro-max-front-cutout.webp"),
+    pose: { bg: null, rotX: 0.04, rotY: Math.PI * 1.14, rotZ: -0.03, camZ: 0.32, exposure: 1.22 },
+    omitBg: true,
+  },
+  {
+    name: "iphone-14-pro-back",
+    model: "/public/models/iphone-14-pro.opt.glb",
+    out: path.join(catalogDir, "iphone-14-pro-back-cutout.webp"),
+    pose: { bg: null, rotX: -0.04, rotY: Math.PI * 0.14, rotZ: 0.04, camZ: 0.32, exposure: 1.24 },
+    omitBg: true,
+  },
+  {
+    name: "iphone-14-pro-front",
+    model: "/public/models/iphone-14-pro.opt.glb",
+    out: path.join(catalogDir, "iphone-14-pro-front-cutout.webp"),
+    pose: { bg: null, rotX: 0.04, rotY: Math.PI * 1.14, rotZ: -0.03, camZ: 0.32, exposure: 1.24 },
+    omitBg: true,
+  },
+  {
+    name: "iphone-16-pro-max-back",
+    model: "/public/models/iphone-16-pro-max.opt.glb",
+    out: path.join(catalogDir, "iphone-16-pro-max-back-cutout.webp"),
+    pose: { bg: null, rotX: -0.04, rotY: Math.PI * 1.64, rotZ: 0.04, camZ: 0.32, exposure: 1.22 },
+    omitBg: true,
+  },
+  {
+    name: "iphone-16-pro-max-front",
+    model: "/public/models/iphone-16-pro-max.opt.glb",
+    out: path.join(catalogDir, "iphone-16-pro-max-front-cutout.webp"),
+    pose: { bg: null, rotX: 0.04, rotY: Math.PI * 0.64, rotZ: -0.03, camZ: 0.32, exposure: 1.22 },
+    omitBg: true,
+  },
+  {
+    name: "iphone-17-pro-back",
+    model: "/public/models/iphone-17-pro.opt.glb",
+    out: path.join(catalogDir, "iphone-17-pro-back-cutout.webp"),
+    pose: { bg: null, rotX: -0.04, rotY: Math.PI * 0.14, rotZ: 0.04, camZ: 0.32, exposure: 1.18 },
+    materialOverrides: {
+      Anodized_aluminum: { color: "#d6642b", metalness: 0.72, roughness: 0.32 },
+      Frosted_glass: { color: "#e37e47", metalness: 0.12, roughness: 0.38 },
+      Plastic_antena: { color: "#be5420", metalness: 0.25, roughness: 0.5 },
+      Metal_Screw: { color: "#b54f1d", metalness: 0.85, roughness: 0.24 },
+    },
+    omitBg: true,
+  },
+  {
+    name: "iphone-17-pro-front",
+    model: "/public/models/iphone-17-pro.opt.glb",
+    out: path.join(catalogDir, "iphone-17-pro-front-cutout.webp"),
+    pose: { bg: null, rotX: 0.04, rotY: Math.PI * 1.14, rotZ: -0.03, camZ: 0.32, exposure: 1.18 },
+    materialOverrides: {
+      Anodized_aluminum: { color: "#d6642b", metalness: 0.72, roughness: 0.32 },
+      Frosted_glass: { color: "#e37e47", metalness: 0.12, roughness: 0.38 },
+      Plastic_antena: { color: "#be5420", metalness: 0.25, roughness: 0.5 },
+      Metal_Screw: { color: "#b54f1d", metalness: 0.85, roughness: 0.24 },
+    },
+    omitBg: true,
+  },
 ];
 
 let loadedKey = "";
 for (const shot of shots) {
-  const key = `${shot.model}|${shot.visibleChildIndex ?? "all"}`;
+  const key = `${shot.model}|${shot.visibleChildIndex ?? "all"}|${JSON.stringify(shot.materialOverrides ?? null)}`;
   if (key !== loadedKey) {
     await page.evaluate(
-      ({ url, idx }) => window.__loadModel(url, idx),
-      { url: shot.model, idx: shot.visibleChildIndex ?? null },
+      ({ url, idx, ov }) => window.__loadModel(url, idx, ov),
+      { url: shot.model, idx: shot.visibleChildIndex ?? null, ov: shot.materialOverrides ?? null },
     );
     loadedKey = key;
   }

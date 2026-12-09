@@ -68,7 +68,10 @@
 }
 .christmas-snow-layer {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  right: var(--scrollbar-comp, 0px);
   overflow: hidden;
   pointer-events: none;
   z-index: 35;
@@ -125,7 +128,7 @@
   left: 0;
   right: 0;
   z-index: 60;
-  padding: calc(14px + env(safe-area-inset-top, 0px)) var(--pad-x) 14px;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) calc(var(--pad-x) + var(--scrollbar-comp, 0px)) 14px var(--pad-x);
   transition:
     transform 0.34s var(--ease-lb),
     background-color 0.25s ease,
@@ -328,7 +331,7 @@
   visibility: hidden;
   background: var(--bg-black);
   color: var(--ink-light);
-  padding: calc(96px + env(safe-area-inset-top, 0px)) 0 calc(32px + env(safe-area-inset-bottom, 0px));
+  padding: calc(96px + env(safe-area-inset-top, 0px)) var(--scrollbar-comp, 0px) calc(32px + env(safe-area-inset-bottom, 0px)) 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -1886,6 +1889,40 @@
   text-underline-offset: 3px;
 }
 
+.catalog-demo-note,
+.detail-demo-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+  border: 1px solid rgba(10, 10, 10, 0.08);
+  border-radius: 16px;
+  padding: 12px 16px;
+}
+.catalog-demo-note {
+  margin: -6px 0 24px;
+  background: rgba(255, 255, 255, 0.72);
+}
+.detail-demo-note {
+  margin: 14px 0 0;
+  background: var(--bg-soft);
+}
+.catalog-demo-note strong,
+.detail-demo-note strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+.catalog-demo-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--brand-blue);
+  flex: none;
+  margin-top: 6px;
+}
+
 .catalog-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2910,7 +2947,10 @@
    ========================================================================== */
 .traveler-layer {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  right: var(--scrollbar-comp, 0px);
   z-index: 25;
   pointer-events: none;
   opacity: 0;

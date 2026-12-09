@@ -6,9 +6,33 @@ const root = path.resolve(import.meta.dirname, "..");
 const outDir = path.join(root, "public/models");
 
 const MODELS = {
+  "iphone-11": {
+    input: path.join(root, "iphone_11.glb"),
+    output: path.join(outDir, "iphone-11.opt.glb"),
+  },
+  "iphone-12-pro": {
+    input: path.join(root, "iphone_12_pro.glb"),
+    output: path.join(outDir, "iphone-12-pro.opt.glb"),
+  },
+  "iphone-13-pro-max": {
+    input: path.join(root, "apple_iphone_13_pro_max.glb"),
+    output: path.join(outDir, "iphone-13-pro-max.opt.glb"),
+  },
+  "iphone-14-pro": {
+    input: path.join(root, "iphone_14_pro.glb"),
+    output: path.join(outDir, "iphone-14-pro.opt.glb"),
+  },
   "iphone-15-pro": {
     input: path.join(root, "iphone_15_pro.glb"),
     output: path.join(outDir, "iphone-15-pro.opt.glb"),
+  },
+  "iphone-16-pro-max": {
+    input: path.join(root, "iphone_16_pro_max.glb"),
+    output: path.join(outDir, "iphone-16-pro-max.opt.glb"),
+  },
+  "iphone-17-pro": {
+    input: path.join(root, "iphone_17_pro.glb"),
+    output: path.join(outDir, "iphone-17-pro.opt.glb"),
   },
   "iphone-duo": {
     input: path.join(root, "iphone_duo_3d_model_-_by_pikkme_studio.glb"),
@@ -63,6 +87,12 @@ if (pass === "geom") {
 
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
   const doc = await io.read(inputPath);
+  if (modelArg === "iphone-14-pro") {
+    for (const mat of doc.getRoot().listMaterials()) {
+      // Corrige exportacao BLEND que desabilitava depthWrite e deixava lentes traseiras vazarem na tela frontal
+      mat.setAlphaMode("OPAQUE");
+    }
+  }
   await doc.transform(
     dedup(),
     prune(),

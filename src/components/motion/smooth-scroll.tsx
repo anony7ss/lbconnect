@@ -24,11 +24,9 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
   const enabled = useMotionEnabled();
   const railRef = useRef<HTMLSpanElement>(null);
 
-  // 1. Lenis físico (lerp) + barra superior de progresso GPU + telemetria de velocidade + trava de scroll ref-counted
+  // 1. Lenis físico (lerp) + barra superior de progresso GPU + telemetria de velocidade
   useEffect(() => {
     const mm = gsap.matchMedia();
-    let lockCount = 0;
-    let lenisApi: { stop: () => void; start: () => void } | null = null;
     let usingLenis = false;
 
     const bus = (window.__lbScroll = { velocity: 0, progress: 0 });
@@ -40,26 +38,6 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
         railRef.current.style.transform = `scale3d(${clamped}, 1, 1)`;
       }
     };
-
-    const applyNativeLock = (locked: boolean) => {
-      const val = locked ? "hidden" : "";
-      document.documentElement.style.overflow = val;
-      document.body.style.overflow = val;
-      document.documentElement.style.overscrollBehavior = locked ? "none" : "";
-    };
-
-    const onLock = (e: Event) => {
-      const detail = Boolean((e as CustomEvent<boolean>).detail);
-      lockCount = Math.max(0, lockCount + (detail ? 1 : -1));
-      const locked = lockCount > 0;
-      if (lenisApi) {
-        if (locked) lenisApi.stop();
-        else lenisApi.start();
-      }
-      applyNativeLock(locked);
-    };
-
-    window.addEventListener("lb:scroll-lock", onLock);
 
     // Fallback leve de progresso e velocidade para mobile/touch (ou quando Lenis não está ativo)
     let nativeRaf = 0;
@@ -120,8 +98,6 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
 
           gsap.ticker.add(tick);
           setLenis(lenis);
-          lenisApi = lenis;
-          if (lockCount > 0) lenis.stop();
 
           destroy = () => {
             usingLenis = false;
@@ -129,7 +105,6 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
             gsap.ticker.remove(tick);
             lenis.destroy();
             setLenis(null);
-            lenisApi = null;
           };
         });
 
@@ -168,12 +143,10 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
       if (nativeRaf) cancelAnimationFrame(nativeRaf);
       window.clearTimeout(decayTimer);
       window.removeEventListener("scroll", onNativeScroll);
-      window.removeEventListener("lb:scroll-lock", onLock);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("orientationchange", onOrientation);
       window.clearTimeout(resizeTimer);
       window.clearTimeout(orientTimer);
-      applyNativeLock(false);
       mm.revert();
     };
   }, [enabled]);

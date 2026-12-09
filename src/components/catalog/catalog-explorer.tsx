@@ -174,6 +174,15 @@ export function CatalogExplorer({ items, families, storages }: CatalogExplorerPr
           )}
         </div>
 
+        <p className="catalog-demo-note" role="note">
+          <span className="catalog-demo-dot" aria-hidden="true" />
+          <span>
+            <strong>Modelos demonstrativos:</strong> os aparelhos, cores e representações em 3D são ilustrativos para
+            referência visual. Consulte nossa equipe pelo WhatsApp para confirmar estoque real, condições e valores
+            atualizados.
+          </span>
+        </p>
+
         {filtered.length > 0 ? (
           <div className="catalog-grid">
             {filtered.map((item) => {

@@ -5,6 +5,7 @@
 }
 
 html {
+  --scrollbar-comp: 0px;
   background: var(--bg-white);
   color: var(--ink);
   font-family: var(--font-body), system-ui, -apple-system, sans-serif;
@@ -24,6 +25,16 @@ body {
   line-height: 1.55;
   letter-spacing: -0.01em;
   overflow-x: clip;
+}
+
+/* Trava de scroll sem salto horizontal: compensa a largura exata da scrollbar oculta */
+html[data-scroll-lock="1"] {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+html[data-scroll-lock="1"] body {
+  overflow: hidden !important;
+  padding-right: var(--scrollbar-comp, 0px);
 }
 
 ::-webkit-scrollbar {

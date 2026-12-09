@@ -44,12 +44,42 @@ interface Device3DViewerProps {
 type AnglePreset = "back" | "front" | "profile";
 
 const MODEL_PRESETS: Record<Device3DModel, Record<AnglePreset, { label: string; rotY: number; rotX: number }>> = {
+  "iphone-11": {
+    back: { label: "Costas", rotY: Math.PI * 0.14, rotX: -0.04 },
+    profile: { label: "Perfil", rotY: Math.PI * 0.42, rotX: 0.02 },
+    front: { label: "Frente", rotY: Math.PI * 1.14, rotX: 0.04 },
+  },
+  "iphone-12-pro": {
+    back: { label: "Costas", rotY: Math.PI * 1.14, rotX: -0.04 },
+    profile: { label: "Perfil", rotY: Math.PI * 0.62, rotX: 0.02 },
+    front: { label: "Frente", rotY: Math.PI * 0.14, rotX: 0.04 },
+  },
+  "iphone-13-pro-max": {
+    back: { label: "Costas", rotY: Math.PI * 0.14, rotX: -0.04 },
+    profile: { label: "Perfil", rotY: Math.PI * 0.42, rotX: 0.02 },
+    front: { label: "Frente", rotY: Math.PI * 1.14, rotX: 0.04 },
+  },
+  "iphone-14-pro": {
+    back: { label: "Costas", rotY: Math.PI * 0.14, rotX: -0.04 },
+    profile: { label: "Perfil", rotY: Math.PI * 0.42, rotX: 0.02 },
+    front: { label: "Frente", rotY: Math.PI * 1.14, rotX: 0.04 },
+  },
   "iphone-15-pro": {
     back: { label: "Costas", rotY: Math.PI * 0.14, rotX: -0.04 },
     profile: { label: "Perfil", rotY: Math.PI * 0.42, rotX: 0.02 },
     front: { label: "Frente", rotY: Math.PI * 0.86, rotX: 0.05 },
   },
+  "iphone-16-pro-max": {
+    back: { label: "Costas", rotY: Math.PI * 1.64, rotX: -0.04 },
+    profile: { label: "Perfil", rotY: Math.PI * 1.14, rotX: 0.02 },
+    front: { label: "Frente", rotY: Math.PI * 0.64, rotX: 0.04 },
+  },
   "iphone-17-pro": {
+    back: { label: "Costas", rotY: Math.PI * 0.14, rotX: -0.04 },
+    profile: { label: "Perfil", rotY: Math.PI * 0.42, rotX: 0.02 },
+    front: { label: "Frente", rotY: Math.PI * 1.14, rotX: 0.04 },
+  },
+  "iphone-18-pro-max": {
     back: { label: "Costas", rotY: Math.PI * 1.14, rotX: -0.03 },
     profile: { label: "Perfil", rotY: Math.PI * 0.62, rotX: 0.02 },
     front: { label: "Frente", rotY: Math.PI * 0.14, rotX: 0.04 },
@@ -63,7 +93,7 @@ const MODEL_PRESETS: Record<Device3DModel, Record<AnglePreset, { label: string; 
 
 /**
  * Visualizador 3D Interativo do Detalhe do Aparelho (/catalogo/[slug]):
- * - Suporta todos os 3 modelos 3D reais (iPhone 15 Pro, iPhone 17 Pro, iPhone Duo)
+ * - Suporta todos os 9 modelos 3D reais do catálogo (iPhone 11 até 18 Pro Max + iPhone Duo)
  * - Gira 360° por mouse ou toque + troca de cor fiel sob iluminação neutra
  * - No iPhone Duo, permite alternar entre "Meia dobra" e "Tela aberta"
  */
