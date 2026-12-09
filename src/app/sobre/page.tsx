@@ -34,6 +34,7 @@ export default function SobrePage() {
               model="duo"
               theme="light"
               showDuoToggle
+              priority
               fallbackSrc="/images/hero/iphone-duo-cutout.webp"
               fallbackAlt="iPhone Duo dobrável em 3D interativo — LB CONNECT"
             />

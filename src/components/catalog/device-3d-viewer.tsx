@@ -5,6 +5,7 @@ import Image from "next/image";
 import type { Device3DModel } from "@/types/catalog";
 import { supportsWebGL2 } from "@/lib/webgl";
 import { use3DDrag } from "@/lib/use-3d-drag";
+import { usePageActive } from "@/lib/use-page-active";
 import { useMotionEnabled } from "@/components/motion/motion-preference";
 import type { Detail3DState } from "./device-3d-canvas";
 
@@ -106,6 +107,7 @@ export function Device3DViewer({
   fallbackImage,
 }: Device3DViewerProps) {
   const motionOn = useMotionEnabled();
+  const pageActive = usePageActive();
   const hardwareCanUse3D = useSyncExternalStore(emptySubscribe, get3DCapability, () => false);
   const canUse3D = motionOn && hardwareCanUse3D;
 
@@ -253,7 +255,7 @@ export function Device3DViewer({
                 duoPose={duoPose}
                 colorId={colorId}
                 colorHex={colorHex}
-                active={inView}
+                active={inView && pageActive}
                 stateRef={stateRef}
                 onReady={handleReady}
               />

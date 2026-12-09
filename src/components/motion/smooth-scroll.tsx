@@ -393,8 +393,19 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
       window.dispatchEvent(new Event("lb:refresh"));
     };
 
+    let idleId = 0;
+    let idleTimer = 0;
+    const scheduleSetup = () => {
+      if (disposed) return;
+      if (typeof window.requestIdleCallback === "function") {
+        idleId = window.requestIdleCallback(setup, { timeout: 220 });
+      } else {
+        idleTimer = globalThis.setTimeout(setup, 60) as unknown as number;
+      }
+    };
+
     const raf = requestAnimationFrame(() => {
-      document.fonts.ready.then(setup);
+      document.fonts.ready.then(scheduleSetup);
     });
 
     const onLoad = () => {
@@ -406,6 +417,8 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
     return () => {
       disposed = true;
       cancelAnimationFrame(raf);
+      if (idleId && typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idleId);
+      globalThis.clearTimeout(idleTimer);
       window.removeEventListener("load", onLoad);
       ctx?.revert();
     };

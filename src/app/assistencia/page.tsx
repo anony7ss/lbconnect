@@ -42,6 +42,7 @@ export default function AssistenciaPage() {
             <Showcase3DStage
               model="silver"
               theme="light"
+              priority
               fallbackSrc="/images/hero/iphone-pro-silver-back-cutout.webp"
               fallbackAlt="iPhone Pro Prata em 3D interativo — Assistência Técnica LB CONNECT"
             />

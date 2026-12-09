@@ -3,6 +3,7 @@ import { Component, useCallback, useEffect, useRef, useState, useSyncExternalSto
 import dynamic from "next/dynamic";
 import { gsap, isLowPower } from "@/lib/gsap";
 import { supportsWebGL2 } from "@/lib/webgl";
+import { usePageActive } from "@/lib/use-page-active";
 import { useMotionEnabled } from "@/components/motion/motion-preference";
 import { useHome3D } from "./home-3d-context";
 
@@ -49,6 +50,7 @@ class TravelerErrorBoundary extends Component<
 export function Home3DTraveler() {
   const ctx = useHome3D();
   const motionOn = useMotionEnabled();
+  const pageActive = usePageActive();
   const hardwareCanUse3D = useSyncExternalStore(emptySubscribe, get3DCapability, () => false);
   const enabled = Boolean(ctx?.isDesktopTraveler && motionOn && hardwareCanUse3D);
 
@@ -64,6 +66,7 @@ export function Home3DTraveler() {
     isSticky: true,
   });
   const pauseAtRef = useRef(Number.POSITIVE_INFINITY);
+  const midGapRef = useRef<{ start: number; end: number } | null>(null);
   const activeRef = useRef(true);
   const [active, setActive] = useState(true);
 
@@ -113,6 +116,15 @@ export function Home3DTraveler() {
     const foot = document.querySelector("footer");
     const footTop = foot ? foot.getBoundingClientRect().top + sy : Number.POSITIVE_INFINITY;
     pauseAtRef.current = Math.min(anatomyEnd, footTop);
+
+    // Pausa o loop WebGL também na janela totalmente invisível sobre #destaques (entre Manifesto e Experiência)
+    if (next.manifesto && next.anatomy) {
+      const gapStart = next.manifesto.centerScrollY + vh * 0.62;
+      const gapEnd = next.anatomy.docY - vh * 1.38;
+      midGapRef.current = gapEnd > gapStart + 80 ? { start: gapStart, end: gapEnd } : null;
+    } else {
+      midGapRef.current = null;
+    }
     slotsRef.current = next;
   }, []);
 
@@ -120,6 +132,7 @@ export function Home3DTraveler() {
     if (!enabled) return;
     measureSlots();
     let lastW = window.innerWidth;
+    let scrollRaf = 0;
     const t1 = window.setTimeout(measureSlots, 280);
     const t2 = window.setTimeout(measureSlots, 950);
     document.fonts.ready.then(measureSlots);
@@ -130,8 +143,12 @@ export function Home3DTraveler() {
       measureSlots();
     };
 
-    const onScroll = () => {
-      const nextActive = window.scrollY < pauseAtRef.current;
+    const syncActive = () => {
+      scrollRaf = 0;
+      const sy = window.scrollY;
+      const gap = midGapRef.current;
+      const inInvisibleGap = Boolean(gap && sy >= gap.start && sy <= gap.end);
+      const nextActive = sy < pauseAtRef.current && !inInvisibleGap;
       if (!nextActive && wrapperRef.current) {
         wrapperRef.current.style.opacity = "0";
         wrapperRef.current.style.visibility = "hidden";
@@ -142,7 +159,11 @@ export function Home3DTraveler() {
       }
     };
 
-    onScroll();
+    const onScroll = () => {
+      if (!scrollRaf) scrollRaf = requestAnimationFrame(syncActive);
+    };
+
+    syncActive();
 
     window.addEventListener("resize", onResize, { passive: true });
     window.addEventListener("lb:refresh", measureSlots);
@@ -151,6 +172,7 @@ export function Home3DTraveler() {
     window.addEventListener("scroll", onScroll, { passive: true });
 
     return () => {
+      if (scrollRaf) cancelAnimationFrame(scrollRaf);
       window.clearTimeout(t1);
       window.clearTimeout(t2);
       window.removeEventListener("resize", onResize);
@@ -176,8 +198,8 @@ export function Home3DTraveler() {
     revealRef.current.factor = 0;
     const tween = gsap.to(revealRef.current, {
       factor: 1,
-      duration: 0.48,
-      delay: 1.9,
+      duration: 0.42,
+      delay: 1.66,
       ease: "power2.out",
     });
 
@@ -202,7 +224,7 @@ export function Home3DTraveler() {
           revealRef={revealRef}
           slotsRef={slotsRef}
           heroMetricsRef={heroMetricsRef}
-          active={active}
+          active={active && pageActive}
           onReady={handleReady}
         />
       </TravelerErrorBoundary>

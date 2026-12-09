@@ -56,7 +56,8 @@ export function FeaturedDevices() {
                       alt={`${item.name} — ${formatCondition(item.condition)}`}
                       width={760}
                       height={950}
-                      loading="eager"
+                      loading="lazy"
+                      decoding="async"
                       sizes="(max-width: 720px) 88vw, (max-width: 1180px) 44vw, 22vw"
                     />
                   )}

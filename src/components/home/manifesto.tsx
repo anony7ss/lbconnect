@@ -29,7 +29,8 @@ export function Manifesto() {
                   alt="Traseira do iPhone 15 Pro em Titânio Preto"
                   width={900}
                   height={1125}
-                  loading="eager"
+                  loading="lazy"
+                  decoding="async"
                   sizes="(max-width: 900px) 72vw, 34vw"
                 />
               </figure>
@@ -40,7 +41,8 @@ export function Manifesto() {
                   alt="Perfil em titânio escovado do iPhone 15 Pro"
                   width={900}
                   height={1125}
-                  loading="eager"
+                  loading="lazy"
+                  decoding="async"
                   sizes="(max-width: 900px) 52vw, 24vw"
                 />
               </figure>

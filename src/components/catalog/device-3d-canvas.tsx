@@ -318,9 +318,13 @@ function buildIPhone14TintedTexture(
   const img = sourceTexture.image as HTMLImageElement | ImageBitmap | HTMLCanvasElement | undefined;
   if (!img || typeof document === "undefined") return null;
 
-  const width = "naturalWidth" in img ? img.naturalWidth : img.width;
-  const height = "naturalHeight" in img ? img.naturalHeight : img.height;
-  if (!width || !height) return null;
+  const rawW = "naturalWidth" in img ? img.naturalWidth : img.width;
+  const rawH = "naturalHeight" in img ? img.naturalHeight : img.height;
+  if (!rawW || !rawH) return null;
+
+  // Limita a 512px (mesma resolução do atlas WebP otimizado) para troca de cor 4x mais rápida no mobile
+  const width = Math.min(512, rawW);
+  const height = Math.min(512, rawH);
 
   const canvas = document.createElement("canvas");
   canvas.width = width;

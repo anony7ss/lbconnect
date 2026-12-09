@@ -2,6 +2,7 @@
 import type { CSSProperties } from "react";
 import { isChristmasMode } from "@/config/brand";
 import { useMotionEnabled } from "@/components/motion/motion-preference";
+import { usePageActive } from "@/lib/use-page-active";
 
 interface FlakeSpec {
   left: string;
@@ -38,10 +39,11 @@ const FLAKES: FlakeSpec[] = [
  */
 export function ChristmasSnow() {
   const enabled = useMotionEnabled();
+  const pageActive = usePageActive();
   if (!isChristmasMode || !enabled) return null;
 
   return (
-    <div className="christmas-snow-layer" aria-hidden="true">
+    <div className={`christmas-snow-layer${pageActive ? "" : " is-paused"}`} aria-hidden="true">
       {FLAKES.map((f, idx) => (
         <span
           key={idx}

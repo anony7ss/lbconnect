@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import { supportsWebGL2 } from "@/lib/webgl";
 import { use3DDrag } from "@/lib/use-3d-drag";
+import { usePageActive } from "@/lib/use-page-active";
 import { useMotionEnabled } from "@/components/motion/motion-preference";
 import type { Bio3DState } from "./bio-3d-canvas";
 
@@ -37,6 +38,7 @@ class Bio3DErrorBoundary extends Component<
  */
 export function Bio3DMini() {
   const motionOn = useMotionEnabled();
+  const pageActive = usePageActive();
   const hardwareCanUse3D = useSyncExternalStore(emptySubscribe, get3DCapability, () => false);
   const canUse3D = motionOn && hardwareCanUse3D;
 
@@ -131,7 +133,7 @@ export function Bio3DMini() {
         {canUse3D && mount3D && (
           <Bio3DErrorBoundary fallback={null}>
             <div className={`bio-3d-canvas-wrap${showCanvas ? " is-ready" : ""}`}>
-              <Bio3DCanvas active={inView} stateRef={stateRef} onReady={handleReady} />
+              <Bio3DCanvas active={inView && pageActive} stateRef={stateRef} onReady={handleReady} />
             </div>
           </Bio3DErrorBoundary>
         )}

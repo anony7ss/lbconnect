@@ -75,13 +75,20 @@ export function MarqueeStrip() {
       { rootMargin: "120px 0px" },
     );
 
+    let lastW = window.innerWidth;
+    const onResize = () => {
+      if (window.innerWidth === lastW) return;
+      lastW = window.innerWidth;
+      measure();
+    };
+
     obs.observe(root);
-    window.addEventListener("resize", measure, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
     return () => {
       visible = false;
       if (rafId) cancelAnimationFrame(rafId);
       obs.disconnect();
-      window.removeEventListener("resize", measure);
+      window.removeEventListener("resize", onResize);
     };
   }, [enabled]);
 

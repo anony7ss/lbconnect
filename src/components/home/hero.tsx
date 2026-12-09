@@ -134,11 +134,11 @@ export function Hero() {
               {
                 autoAlpha: 1,
                 scale: 1,
-                duration: 0.45,
+                duration: 0.42,
                 ease: "power2.out",
                 clearProps: "opacity,visibility,transform",
               },
-              1.92,
+              1.66,
             );
           }
 
@@ -163,7 +163,7 @@ export function Hero() {
                 end: "bottom bottom",
                 scrub: true,
                 onUpdate: (self) => {
-                  stageStateRef.current.progress = self.progress;
+                  if (!usesTraveler) stageStateRef.current.progress = self.progress;
                 },
               },
             });
@@ -185,7 +185,7 @@ export function Hero() {
                 end: "bottom bottom",
                 scrub: true,
                 onUpdate: (self) => {
-                  stageStateRef.current.progress = self.progress;
+                  if (!usesTraveler) stageStateRef.current.progress = self.progress;
                 },
               },
             });

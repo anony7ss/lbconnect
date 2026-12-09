@@ -47,6 +47,7 @@ export function EditorialCursor() {
     let isDown = false;
     let rafId = 0;
     let lastTime = 0;
+    let lastTarget: Element | null = null;
 
     // Amortecimento exponencial independente de Hz + resposta tátil à velocidade do scroll
     const tick = (now: number) => {
@@ -110,16 +111,19 @@ export function EditorialCursor() {
       }
 
       const target = e.target instanceof Element ? e.target : null;
-      const hit = Boolean(target?.closest(INTERACTIVE));
-      const isText = Boolean(target?.closest("input, textarea, select"));
-      const onDark =
-        target?.closest<HTMLElement>("[data-nav]")?.dataset.nav === "light" ||
-        Boolean(target?.closest(".site-menu, .inquiry-dialog"));
+      if (target !== lastTarget) {
+        lastTarget = target;
+        const hit = Boolean(target?.closest(INTERACTIVE));
+        const isText = Boolean(target?.closest("input, textarea, select"));
+        const onDark =
+          target?.closest<HTMLElement>("[data-nav]")?.dataset.nav === "light" ||
+          Boolean(target?.closest(".site-menu, .inquiry-dialog"));
 
-      isHover = hit;
-      el.classList.toggle("is-hover", hit);
-      el.classList.toggle("is-text", isText);
-      el.classList.toggle("is-on-dark", onDark);
+        isHover = hit;
+        el.classList.toggle("is-hover", hit);
+        el.classList.toggle("is-text", isText);
+        el.classList.toggle("is-on-dark", onDark);
+      }
 
       wake();
     };

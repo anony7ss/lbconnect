@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import Image from "next/image";
 import { ecosystemBlocks } from "@/data/ecosystem";
 import { gsap, useGSAP } from "@/lib/gsap";
@@ -19,8 +19,8 @@ const WAVE_PATH = "M 60 135 C 240 35, 380 235, 560 135 S 880 35, 1060 135 S 1300
 /**
  * Universo Apple (Sushi Kaiten — 4 pratos ligados por linha curva animada):
  * - Desktop (> 960px): 4 colunas + onda SVG desenhada no scroll vertical
- * - Mobile (<= 960px): carrossel horizontal com snap suave + linha curva animada que
- *   preenche em tempo real conforme você desliza para o lado, além de barra/pontos de progresso
+ * - Mobile (<= 960px): carrossel horizontal com snap suave + linha curva e barra azul
+ *   preenchidas em tempo real conforme você desliza para o lado
  */
 export function AppleUniverse() {
   const root = useRef<HTMLElement>(null);
@@ -29,7 +29,6 @@ export function AppleUniverse() {
   const progressBarRef = useRef<HTMLSpanElement>(null);
   const enabled = useMotionEnabled();
   const confirmed = ecosystemBlocks.filter((b) => b.confirmed);
-  const [activeSlide, setActiveSlide] = useState(0);
 
   // Desktop (> 960px): onda desenhada pelo ScrollTrigger vertical
   useGSAP(
@@ -82,13 +81,17 @@ export function AppleUniverse() {
       if (progressBarRef.current) {
         progressBarRef.current.style.transform = `scaleX(${fillRatio})`;
       }
-
-      const idx = Math.round(progress * (confirmed.length - 1));
-      setActiveSlide((prev) => (prev === idx ? prev : idx));
     };
 
     const onScroll = () => {
       if (!rafId) rafId = requestAnimationFrame(syncMobileWave);
+    };
+
+    let lastW = window.innerWidth;
+    const onResize = () => {
+      if (window.innerWidth === lastW) return;
+      lastW = window.innerWidth;
+      onMediaChange();
     };
 
     const onMediaChange = () => {
@@ -104,25 +107,15 @@ export function AppleUniverse() {
     onMediaChange();
     scroller.addEventListener("scroll", onScroll, { passive: true });
     mq.addEventListener("change", onMediaChange);
-    window.addEventListener("resize", onMediaChange, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
       scroller.removeEventListener("scroll", onScroll);
       mq.removeEventListener("change", onMediaChange);
-      window.removeEventListener("resize", onMediaChange);
+      window.removeEventListener("resize", onResize);
     };
-  }, [confirmed.length]);
-
-  const scrollToSlide = (idx: number) => {
-    const scroller = scrollerRef.current;
-    if (!scroller) return;
-    const slides = scroller.querySelectorAll<HTMLElement>(".uplate-wrap");
-    const target = slides[idx];
-    if (!target) return;
-    const left = target.offsetLeft - (scroller.clientWidth - target.offsetWidth) / 2;
-    scroller.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
-  };
+  }, []);
 
   return (
     <section ref={root} id="universo-apple" className="sec sec-white universe" data-nav="dark" data-theme-color="#FFFFFF">
@@ -160,7 +153,8 @@ export function AppleUniverse() {
                           alt={block.title}
                           width={360}
                           height={450}
-                          loading="eager"
+                          loading="lazy"
+                          decoding="async"
                           sizes="(max-width: 720px) 60vw, 220px"
                         />
                       </div>
@@ -180,22 +174,9 @@ export function AppleUniverse() {
           </div>
         </div>
 
-        <div className="uplate-mobile-nav" aria-label="Progresso do carrossel Universo Apple">
-          <div className="uplate-progress-track" aria-hidden="true">
+        <div className="uplate-mobile-nav" aria-hidden="true">
+          <div className="uplate-progress-track">
             <span ref={progressBarRef} className="uplate-progress-fill" />
-          </div>
-          <div className="uplate-dots" role="tablist">
-            {confirmed.map((block, idx) => (
-              <button
-                key={block.id}
-                type="button"
-                role="tab"
-                aria-selected={activeSlide === idx}
-                aria-label={`Ir para ${block.title}`}
-                className={`uplate-dot${activeSlide === idx ? " is-active" : ""}`}
-                onClick={() => scrollToSlide(idx)}
-              />
-            ))}
           </div>
         </div>
       </div>

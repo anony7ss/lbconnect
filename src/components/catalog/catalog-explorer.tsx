@@ -3,7 +3,31 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { brand } from "@/config/brand";
-import type { CatalogItem, DeviceCondition } from "@/types/catalog";
+import type { CatalogItem, Device3DModel, DeviceCondition } from "@/types/catalog";
+
+const MODEL_PREFETCH_PATHS: Record<Device3DModel, string> = {
+  "iphone-11": "/models/iphone-11.opt.glb",
+  "iphone-12-pro": "/models/iphone-12-pro.opt.glb",
+  "iphone-13-pro-max": "/models/iphone-13-pro-max.opt.glb",
+  "iphone-14-pro": "/models/iphone-14-pro.opt.glb",
+  "iphone-15-pro": "/models/iphone-15-pro.opt.glb",
+  "iphone-16-pro-max": "/models/iphone-16-pro-max.opt.glb",
+  "iphone-17-pro": "/models/iphone-17-pro.opt.glb",
+  "iphone-18-pro-max": "/models/iphone-pro-silver.opt.glb",
+  "iphone-duo": "/models/iphone-duo.opt.glb",
+};
+
+const prefetchedModels = new Set<string>();
+function warmModelCache(model?: Device3DModel) {
+  if (!model || typeof window === "undefined") return;
+  const url = MODEL_PREFETCH_PATHS[model];
+  if (!url || prefetchedModels.has(url)) return;
+  prefetchedModels.add(url);
+  // Aquecimento HTTP leve em segundo plano (zero Three.js na rota /catalogo)
+  fetch(url, { priority: "low" } as RequestInit).catch(() => {
+    prefetchedModels.delete(url);
+  });
+}
 import {
   buildDeviceInquiryMessage,
   formatAvailability,
@@ -185,10 +209,16 @@ export function CatalogExplorer({ items, families, storages }: CatalogExplorerPr
 
         {filtered.length > 0 ? (
           <div className="catalog-grid">
-            {filtered.map((item) => {
+            {filtered.map((item, idx) => {
               const primaryImage = item.colors[0]?.images[0];
+              const isAboveFold = idx < 3;
               return (
-                <article key={item.slug} className="catalog-card">
+                <article
+                  key={item.slug}
+                  className="catalog-card"
+                  onPointerEnter={() => warmModelCache(item.model3d)}
+                  onTouchStart={() => warmModelCache(item.model3d)}
+                >
                   <div className="catalog-card-top">
                     <span className={`cond-pill cond-${item.condition}`}>{formatCondition(item.condition)}</span>
                     <span className="catalog-card-family">{item.family}</span>
@@ -205,7 +235,8 @@ export function CatalogExplorer({ items, families, storages }: CatalogExplorerPr
                         alt={`${item.name} — ${formatCondition(item.condition)}`}
                         width={760}
                         height={950}
-                        loading="eager"
+                        loading={isAboveFold ? "eager" : "lazy"}
+                        decoding={isAboveFold ? "sync" : "async"}
                         sizes="(max-width: 719px) 92vw, (max-width: 1199px) 45vw, 30vw"
                       />
                     )}

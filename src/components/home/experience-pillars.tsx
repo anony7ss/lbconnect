@@ -167,7 +167,8 @@ export function ExperiencePillars() {
                 alt="iPhone 15 Pro em destaque no centro da experiência LB CONNECT"
                 width={680}
                 height={850}
-                loading="eager"
+                loading="lazy"
+                decoding="async"
                 sizes="(max-width: 700px) 70vw, 360px"
               />
             </div>

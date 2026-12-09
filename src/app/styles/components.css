@@ -106,6 +106,18 @@
     transform: translate3d(14px, 0, 0) rotate(32deg);
   }
 }
+.christmas-snow-layer.is-paused .snow-flake,
+.christmas-snow-layer.is-paused .snow-crystal,
+html[data-route-transition="1"] .snow-flake,
+html[data-route-transition="1"] .snow-crystal,
+html[data-overlay-black="1"] .snow-flake,
+html[data-overlay-black="1"] .snow-crystal {
+  animation-play-state: paused;
+}
+html[data-route-transition="1"] .christmas-snow-layer,
+html[data-overlay-black="1"] .christmas-snow-layer {
+  visibility: hidden;
+}
 @media (max-width: 768px) {
   .snow-flake:not(.is-mobile) {
     display: none;
@@ -966,7 +978,6 @@
   position: relative;
   z-index: 2;
   width: 72%;
-  filter: drop-shadow(0 28px 44px rgba(0, 0, 0, 0.72));
 }
 .ana-device img {
   width: 100%;
@@ -1152,9 +1163,13 @@
 }
 .care-grid {
   display: grid;
-  grid-template-columns: 0.92fr 1.08fr;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
   gap: clamp(36px, 6vw, 84px);
   align-items: center;
+}
+.care-copy {
+  min-width: 0;
+  max-width: 100%;
 }
 .care-art {
   position: relative;
@@ -1193,7 +1208,6 @@
   width: 90%;
   height: 90%;
   object-fit: contain;
-  filter: drop-shadow(0 28px 40px rgba(0, 0, 0, 0.72));
 }
 
 /* ---------- Palco 3D Interativo Reutilizável (Silver Pro Max & iPhone Duo) ---------- */
@@ -1238,7 +1252,7 @@
   filter: drop-shadow(0 14px 18px rgba(10, 10, 10, 0.16));
 }
 .sec-black .showcase-3d-poster img {
-  filter: drop-shadow(0 16px 22px rgba(0, 0, 0, 0.65));
+  filter: none;
 }
 .showcase-3d-layer {
   position: absolute;
@@ -3127,7 +3141,7 @@ html.has-live-3d .slot-fallback {
   .location-grid,
   .final-cta-grid,
   .about-split {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .ed-collage {
     min-height: 360px;
@@ -3218,14 +3232,12 @@ html.has-live-3d .slot-fallback {
     width: min(216px, 58vw);
   }
   .uplate-mobile-nav {
-    margin-top: 22px;
+    margin-top: 20px;
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 14px;
+    justify-content: center;
   }
   .uplate-progress-track {
-    width: min(220px, 62vw);
+    width: min(240px, 68vw);
     height: 4px;
     border-radius: 999px;
     background: rgba(10, 10, 10, 0.1);
@@ -3240,23 +3252,6 @@ html.has-live-3d .slot-fallback {
     transform-origin: 0 50%;
     transform: scaleX(0.2);
     will-change: transform;
-  }
-  .uplate-dots {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .uplate-dot {
-    width: 8px;
-    height: 8px;
-    padding: 0;
-    border-radius: 999px;
-    background: rgba(10, 10, 10, 0.2);
-    transition: width 0.28s var(--ease-lb), background-color 0.22s ease;
-  }
-  .uplate-dot.is-active {
-    width: 24px;
-    background: var(--ink);
   }
 }
 
@@ -3274,6 +3269,12 @@ html.has-live-3d .slot-fallback {
   }
   .sec-title {
     font-size: clamp(1.75rem, 8.2vw, 2.5rem);
+  }
+  .sec-title.care-title {
+    font-size: clamp(1.18rem, 5.2vw, 1.9rem);
+  }
+  .sec-title.rev-title {
+    font-size: clamp(1.52rem, 7.2vw, 2.25rem);
   }
   .ed-manifesto {
     font-size: clamp(1.38rem, 6.2vw, 1.85rem);

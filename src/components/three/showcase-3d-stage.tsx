@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import { supportsWebGL2 } from "@/lib/webgl";
 import { use3DDrag } from "@/lib/use-3d-drag";
+import { usePageActive } from "@/lib/use-page-active";
 import { useMotionEnabled } from "@/components/motion/motion-preference";
 import type { ShowcaseDragRef, ShowcaseModelId } from "./showcase-3d-canvas";
 
@@ -38,12 +39,14 @@ interface Showcase3DStageProps {
   fallbackAlt: string;
   className?: string;
   showDuoToggle?: boolean;
+  priority?: boolean;
 }
 
 /**
  * Palco 3D interativo 360° (mouse & toque) com carregamento sob viewport:
  * - Usa next/dynamic(ssr:false) e só monta/ativa o WebGL quando a seção se aproxima da tela
- * - Pausa automaticamente a GPU (frameloop="never") ao sair do viewport
+ * - Pausa automaticamente a GPU (frameloop="never") ao sair do viewport ou em segundo plano,
+ *   sem desmontar shaders já compilados ao subir/descer a página
  * - Arraste 360° unificado via use3DDrag (60/120/144Hz + trava inteligente de toque no mobile)
  */
 export function Showcase3DStage({
@@ -53,8 +56,10 @@ export function Showcase3DStage({
   fallbackAlt,
   className = "",
   showDuoToggle = false,
+  priority = false,
 }: Showcase3DStageProps) {
   const motionOn = useMotionEnabled();
+  const pageActive = usePageActive();
   const hardwareCanUse3D = useSyncExternalStore(emptySubscribe, get3DCapability, () => false);
   const canRender3D = motionOn && hardwareCanUse3D;
 
@@ -119,11 +124,6 @@ export function Showcase3DStage({
             window.addEventListener("scroll", scrollListener, { passive: true });
             scheduleAfterScrollSettle();
           }
-        } else if (isTouchDevice) {
-          mountTimer = window.setTimeout(() => {
-            setNearViewport(false);
-            setReady(false);
-          }, 420);
         }
       },
       { rootMargin: isTouchDevice ? "40px 0px" : "80px 0px" },
@@ -181,7 +181,9 @@ export function Showcase3DStage({
             alt={fallbackAlt}
             width={900}
             height={1125}
-            loading="eager"
+            priority={priority}
+            loading={priority ? "eager" : "lazy"}
+            decoding={priority ? "sync" : "async"}
             sizes="(max-width: 900px) 76vw, 42vw"
           />
         </div>
@@ -193,7 +195,7 @@ export function Showcase3DStage({
                 model={model}
                 duoPose={duoPose}
                 theme={theme}
-                active={inView}
+                active={inView && pageActive}
                 dragRef={dragRef}
                 onReady={handleReady}
               />
