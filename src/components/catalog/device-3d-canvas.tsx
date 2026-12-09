@@ -189,12 +189,12 @@ function ColorableIPhoneModel({ colorId, colorHex, stateRef, onReady }: Colorabl
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [matGroups]);
 
+  // Descarta apenas materiais clonados (nunca mesh.geometry, que é compartilhado no cache useGLTF)
   useEffect(() => {
     return () => {
       clonedScene.traverse((obj) => {
         if ((obj as THREE.Mesh).isMesh) {
           const mesh = obj as THREE.Mesh;
-          mesh.geometry?.dispose();
           const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
           mats.forEach((m) => m?.dispose?.());
         }
@@ -266,17 +266,19 @@ function ColorableIPhoneModel({ colorId, colorHex, stateRef, onReady }: Colorabl
 interface Device3DCanvasProps {
   colorId: string;
   colorHex: string;
+  active: boolean;
   stateRef: React.RefObject<Detail3DState>;
   onReady: () => void;
 }
 
-export default function Device3DCanvas({ colorId, colorHex, stateRef, onReady }: Device3DCanvasProps) {
+export default function Device3DCanvas({ colorId, colorHex, active, stateRef, onReady }: Device3DCanvasProps) {
   const dpr = useMemo(() => getRecommendedDpr(), []);
   const envRes = useMemo(() => getEnvResolution(), []);
 
   return (
     <Canvas
       className="detail-webgl-canvas"
+      frameloop={active ? "always" : "never"}
       dpr={dpr}
       camera={{ position: [0, 0, 0.3], fov: 34, near: 0.01, far: 10 }}
       gl={{

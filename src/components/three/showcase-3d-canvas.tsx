@@ -90,41 +90,6 @@ function ShowcaseModel({ model, duoPose, dragRef, onReady }: ModelMeshProps) {
 
   const normalized = useMemo(() => {
     const clone = scene.clone(true);
-
-    if (model === "duo") {
-      const rootNode = clone.getObjectByName("GLTF_SceneRootNode");
-      if (rootNode) {
-        rootNode.children.forEach((child, idx) => {
-          child.visible = idx === duoPose;
-        });
-      }
-    }
-
-    clone.updateMatrixWorld(true);
-    const box = new THREE.Box3();
-    if (model === "duo") {
-      const rootNode = clone.getObjectByName("GLTF_SceneRootNode");
-      const activeChild = rootNode?.children[duoPose];
-      if (activeChild) {
-        box.setFromObject(activeChild);
-      } else {
-        box.setFromObject(clone);
-      }
-    } else {
-      box.setFromObject(clone);
-    }
-
-    const size = new THREE.Vector3();
-    const center = new THREE.Vector3();
-    box.getSize(size);
-    box.getCenter(center);
-
-    const maxDim = Math.max(size.x, size.y, size.z) || 0.16;
-    const scale = preset.targetSize / maxDim;
-
-    clone.scale.setScalar(scale);
-    clone.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
-
     clone.traverse((obj) => {
       if ((obj as THREE.Mesh).isMesh) {
         const mesh = obj as THREE.Mesh;
@@ -138,22 +103,48 @@ function ShowcaseModel({ model, duoPose, dragRef, onReady }: ModelMeshProps) {
         });
       }
     });
-
     return clone;
-  }, [scene, model, duoPose, preset.targetSize]);
+  }, [scene, model]);
 
+  // Alterna pose do Duo sem clonar cena nem descartar buffers compartilhados do cache useGLTF
   useEffect(() => {
-    return () => {
-      normalized.traverse((obj) => {
-        if ((obj as THREE.Mesh).isMesh) {
-          const mesh = obj as THREE.Mesh;
-          mesh.geometry?.dispose();
-          const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-          mats.forEach((m) => m?.dispose?.());
-        }
-      });
-    };
-  }, [normalized]);
+    normalized.scale.setScalar(1);
+    normalized.position.set(0, 0, 0);
+
+    if (model === "duo") {
+      const rootNode = normalized.getObjectByName("GLTF_SceneRootNode");
+      if (rootNode) {
+        rootNode.children.forEach((child, idx) => {
+          child.visible = idx === duoPose;
+        });
+      }
+    }
+
+    normalized.updateMatrixWorld(true);
+    const box = new THREE.Box3();
+    if (model === "duo") {
+      const rootNode = normalized.getObjectByName("GLTF_SceneRootNode");
+      const activeChild = rootNode?.children[duoPose];
+      if (activeChild) {
+        box.setFromObject(activeChild);
+      } else {
+        box.setFromObject(normalized);
+      }
+    } else {
+      box.setFromObject(normalized);
+    }
+
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+    box.getSize(size);
+    box.getCenter(center);
+
+    const maxDim = Math.max(size.x, size.y, size.z) || 0.16;
+    const scale = preset.targetSize / maxDim;
+
+    normalized.scale.setScalar(scale);
+    normalized.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
+  }, [normalized, model, duoPose, preset.targetSize]);
 
   useFrame((state, rawDelta) => {
     const group = groupRef.current;

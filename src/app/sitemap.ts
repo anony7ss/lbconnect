@@ -13,6 +13,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/sobre`, lastModified: now, priority: 0.7 },
     { url: `${base}/privacidade`, lastModified: now, priority: 0.3 },
     { url: `${base}/termos`, lastModified: now, priority: 0.3 },
+    { url: `${base}/cookies`, lastModified: now, priority: 0.3 },
   ];
 
   const deviceRoutes: MetadataRoute.Sitemap = getAllDevices().map((item) => ({

@@ -40,6 +40,8 @@ export function Preloader() {
     if (!root) return;
 
     lockScroll(true);
+    // Sincroniza Dynamic Island e safe-areas com o fundo preto do Preloader desde o 1º frame
+    window.dispatchEvent(new CustomEvent<string | null>("lb:overlay-theme", { detail: "#0A0A0A" }));
     const counter = { value: 0 };
     const isHome = window.location.pathname === "/";
 
@@ -47,6 +49,7 @@ export function Preloader() {
       onComplete: () => {
         window.__lbPreloaderDone = true;
         lockScroll(false);
+        window.dispatchEvent(new CustomEvent<string | null>("lb:overlay-theme", { detail: null }));
         window.dispatchEvent(new Event("lb:preloader-done"));
         setDone(true);
       },
@@ -59,22 +62,29 @@ export function Preloader() {
       { autoAlpha: 1, y: 0, scale: 1, duration: 0.52, ease: "lbEase" },
       0,
     )
-      // Barra de carregamento inferior corre de 00% -> 100%
+      // Barra de carregamento inferior corre 1:1 com o percentual de 00% -> 100% (sem extrapolação)
       .to(
         counter,
         {
           value: 100,
-          duration: 1.25,
+          duration: 1.22,
           ease: "power2.inOut",
           onUpdate: () => {
+            const v = Math.max(0, Math.min(100, counter.value));
             if (pctRef.current) {
-              pctRef.current.textContent = `${String(Math.round(counter.value)).padStart(2, "0")}%`;
+              pctRef.current.textContent = `${String(Math.round(v)).padStart(2, "0")}%`;
             }
+            if (barRef.current) {
+              barRef.current.style.transform = `scale3d(${v / 100}, 1, 1)`;
+            }
+          },
+          onComplete: () => {
+            if (pctRef.current) pctRef.current.textContent = "100%";
+            if (barRef.current) barRef.current.style.transform = "scale3d(1, 1, 1)";
           },
         },
         0,
       )
-      .to(barRef.current, { scaleX: 1, duration: 1.25, ease: "power2.inOut" }, 0)
       // 2. Giro 3D contínuo no eixo Y: Frente (OLED) -> Costas (Câmera Tripla)
       .to(
         flipRef.current,
@@ -85,9 +95,12 @@ export function Preloader() {
         },
         0.46,
       )
-      // 3. Barra inferior sai suavemente aos 100%
-      .to(footerBarRef.current, { autoAlpha: 0, y: 18, duration: 0.28, ease: "power2.in" }, 1.22)
-      // Portas pretas se abrem revelando a Home branca por trás do iPhone já de costas
+      // 3. Barra inferior só sai após cravar 100% com respiro visual limpo
+      .to(footerBarRef.current, { autoAlpha: 0, y: 18, duration: 0.26, ease: "power2.in" }, 1.28)
+      // Portas pretas se abrem revelando a Home branca e liberam a Dynamic Island no mesmo instante
+      .add(() => {
+        window.dispatchEvent(new CustomEvent<string | null>("lb:overlay-theme", { detail: null }));
+      }, 1.32)
       .to(topDoorRef.current, { yPercent: -102, duration: 0.68, ease: "lbCurtain" }, 1.3)
       .to(botDoorRef.current, { yPercent: 102, duration: 0.68, ease: "lbCurtain" }, 1.3);
 

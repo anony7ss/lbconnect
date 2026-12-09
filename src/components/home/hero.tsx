@@ -23,6 +23,7 @@ export function Hero() {
   const stageStateRef = home3d?.stateRef ?? fallbackStateRef;
   const [inView, setInView] = useState(true);
   const enabled = useMotionEnabled();
+  const usesTraveler = Boolean(home3d?.isDesktopTraveler);
 
   useEffect(() => {
     stageStateRef.current.isReduced = !enabled;
@@ -33,22 +34,25 @@ export function Hero() {
       const rootEl = sectionRef.current;
       if (!rootEl) return;
 
-      const visTrigger = ScrollTrigger.create({
-        trigger: rootEl,
-        start: "top bottom",
-        end: "bottom top",
-        onEnter: () => setInView(true),
-        onEnterBack: () => setInView(true),
-        onLeave: () => setInView(false),
-        onLeaveBack: () => setInView(false),
-      });
+      // Só observa visibilidade local se o Traveler unificado não estiver ativo (evita re-render mid-scroll do Hero!)
+      const visTrigger = !usesTraveler
+        ? ScrollTrigger.create({
+            trigger: rootEl,
+            start: "top bottom",
+            end: "bottom top",
+            onEnter: () => setInView(true),
+            onEnterBack: () => setInView(true),
+            onLeave: () => setInView(false),
+            onLeaveBack: () => setInView(false),
+          })
+        : null;
 
       if (!enabled) {
         stageStateRef.current.progress = 0;
         if (modelWrapRef.current) {
           gsap.set(modelWrapRef.current, { clearProps: "opacity,visibility,transform" });
         }
-        return () => visTrigger.kill();
+        return () => visTrigger?.kill();
       }
 
       const isFirstLoad = !window.__lbPreloaderDone;
@@ -71,7 +75,7 @@ export function Hero() {
           const titleLines = q<HTMLElement>(".hero-title-line");
           titleLines.forEach((line, idx) => {
             const split = SplitText.create(line, {
-              type: "lines,chars",
+              type: "lines,words,chars",
               mask: "lines",
               linesClass: "split-line",
             });
@@ -196,11 +200,11 @@ export function Hero() {
 
       return () => {
         disposed = true;
-        visTrigger.kill();
+        visTrigger?.kill();
         ctx?.revert();
       };
     },
-    { scope: sectionRef, dependencies: [enabled], revertOnUpdate: true },
+    { scope: sectionRef, dependencies: [enabled, usesTraveler], revertOnUpdate: true },
   );
 
   return (

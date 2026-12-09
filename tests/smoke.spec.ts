@@ -52,4 +52,23 @@ test.describe("LB CONNECT — Smoke & Functional QA", () => {
     await page.keyboard.press("Escape");
     await expect(page.locator("#site-menu")).toBeHidden();
   });
+
+  test("Área legal (/termos, /privacidade, /cookies) navega por artigos e salva preferências de cookies", async ({
+    page,
+  }) => {
+    await page.goto("/termos");
+    await expect(page.locator(".preloader")).toHaveCount(0, { timeout: 5000 });
+    await expect(page.locator(".legal-article")).toHaveCount(12);
+    await page.locator('.legal-toc-link[href="#art-3"]').click();
+    await expect(page).toHaveURL(/#art-3/);
+    await expect(page.locator("#art-3")).toContainText("isenção por indisponibilidade");
+
+    await page.goto("/privacidade");
+    await expect(page.locator(".legal-article")).toHaveCount(10);
+
+    await page.goto("/cookies");
+    await expect(page.locator(".legal-article")).toHaveCount(7);
+    await page.getByRole("button", { name: "Manter apenas essenciais" }).click();
+    await expect(page.locator(".cookie-status")).toContainText("essenciais");
+  });
 });

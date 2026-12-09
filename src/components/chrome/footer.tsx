@@ -21,12 +21,12 @@ export function Footer() {
       if (!enabled || !root.current) return;
       const touch = isTouch();
       gsap.from(".foot-word-ch", {
-        yPercent: touch ? 24 : 105,
-        stagger: touch ? 0.02 : 0.035,
-        duration: touch ? 0.48 : 0.85,
+        yPercent: touch ? 22 : 96,
+        stagger: touch ? 0.015 : 0.024,
+        duration: touch ? 0.4 : 0.62,
         ease: "lbEase",
         clearProps: "transform",
-        scrollTrigger: { trigger: root.current, start: "top 98%", once: true, fastScrollEnd: true },
+        scrollTrigger: { trigger: root.current, start: "top 98%", once: true, fastScrollEnd: 1400 },
       });
     },
     { scope: root, dependencies: [pathname, enabled], revertOnUpdate: true },
@@ -136,6 +136,7 @@ export function Footer() {
             <nav className="foot-legal" aria-label="Links legais">
               <TransitionLink href="/privacidade">Privacidade</TransitionLink>
               <TransitionLink href="/termos">Termos</TransitionLink>
+              <TransitionLink href="/cookies">Cookies</TransitionLink>
             </nav>
           </div>
         </div>

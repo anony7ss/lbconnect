@@ -47,7 +47,10 @@ export function InquiryProvider({ children }: { children: ReactNode }) {
     const el = dialogRef.current;
     if (!el) return;
     if (request) {
-      if (!el.open) el.showModal();
+      if (!el.open) {
+        el.showModal();
+        window.dispatchEvent(new Event("lb:dialog-open"));
+      }
       lockScroll(true);
       return () => {
         lockScroll(false);

@@ -1,28 +1,45 @@
 "use client";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { gsap, ScrollTrigger, SplitText, isLowPower, isTouch, motion, setLenis } from "@/lib/gsap";
+import { gsap, ScrollTrigger, SplitText, isLowPower, isTouch, setLenis } from "@/lib/gsap";
 import { useMotionEnabled } from "./motion-preference";
 
+declare global {
+  interface Window {
+    __lbScroll?: {
+      velocity: number;
+      progress: number;
+    };
+  }
+}
+
 /**
- * Lenis (exclusivo desktop pointer:fine) + trava de scroll ref-counted + motor declarativo GSAP:
- *  [data-split]    títulos de alto impacto por linhas/caracteres mascarados
- *  [data-lines]    títulos H2 por linhas mascaradas
- *  [data-words]    manifesto iluminado palavra por palavra no scroll (scrub)
- *  [data-reveal]   bloco sobe e aparece (valor opcional = atraso em segundos)
- *  [data-clip]     fotografia revelada por cortina vertical + contra-zoom
- *  [data-parallax] deslocamento vertical contínuo (desligado em isLowPower)
- *  [data-draw]     traço SVG técnico desenhado na entrada
+ * Lenis físico (lerp tátil exclusivo desktop pointer:fine) + barra fina de progresso GPU +
+ * telemetria de velocidade para cursor/marquee + motor declarativo GSAP otimizado para scroll rápido:
+ *  - fastScrollEnd: 1400 conclui textos e blocos instantaneamente quando o usuário desce rápido (zero tela vazia/atraso)
+ *  - No ritmo normal de leitura, mantém toda a assinatura Sushi Kaisō (±7° stamp) e parallax 1:1
  */
 export function SmoothScroll({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const enabled = useMotionEnabled();
+  const railRef = useRef<HTMLSpanElement>(null);
 
-  // 1. Lenis desktop-only + ref-counted scroll lock + resize width-only
+  // 1. Lenis físico (lerp) + barra superior de progresso GPU + telemetria de velocidade + trava de scroll ref-counted
   useEffect(() => {
     const mm = gsap.matchMedia();
     let lockCount = 0;
     let lenisApi: { stop: () => void; start: () => void } | null = null;
+    let usingLenis = false;
+
+    const bus = (window.__lbScroll = { velocity: 0, progress: 0 });
+
+    const paintRail = (progress: number) => {
+      const clamped = progress < 0 ? 0 : progress > 1 ? 1 : progress;
+      bus.progress = clamped;
+      if (railRef.current) {
+        railRef.current.style.transform = `scale3d(${clamped}, 1, 1)`;
+      }
+    };
 
     const applyNativeLock = (locked: boolean) => {
       const val = locked ? "hidden" : "";
@@ -44,6 +61,36 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
 
     window.addEventListener("lb:scroll-lock", onLock);
 
+    // Fallback leve de progresso e velocidade para mobile/touch (ou quando Lenis não está ativo)
+    let nativeRaf = 0;
+    let lastNativeY = window.scrollY;
+    let lastNativeT = performance.now();
+    let decayTimer = 0;
+
+    const syncNative = () => {
+      nativeRaf = 0;
+      if (usingLenis) return;
+      const now = performance.now();
+      const y = window.scrollY;
+      const dt = Math.max(8, now - lastNativeT);
+      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      bus.velocity = Math.max(-90, Math.min(90, ((y - lastNativeY) / dt) * 16.6));
+      lastNativeY = y;
+      lastNativeT = now;
+      paintRail(y / max);
+
+      window.clearTimeout(decayTimer);
+      decayTimer = window.setTimeout(() => {
+        if (!usingLenis) bus.velocity = 0;
+      }, 90);
+    };
+
+    const onNativeScroll = () => {
+      if (!usingLenis && !nativeRaf) nativeRaf = requestAnimationFrame(syncNative);
+    };
+    window.addEventListener("scroll", onNativeScroll, { passive: true });
+    paintRail(window.scrollY / Math.max(1, document.documentElement.scrollHeight - window.innerHeight));
+
     if (enabled) {
       mm.add("(min-width: 1024px) and (pointer: fine)", () => {
         let alive = true;
@@ -51,24 +98,34 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
 
         import("lenis").then(({ default: Lenis }) => {
           if (!alive) return;
+          // lerp físico: resposta imediata no 1º clique da rodinha + desaceleração magnética palpável
           const lenis = new Lenis({
-            duration: 1.14,
-            easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-            wheelMultiplier: 0.9,
+            lerp: 0.088,
+            wheelMultiplier: 1.05,
             smoothWheel: true,
             autoRaf: false,
             anchors: true,
           });
+          usingLenis = true;
+
           const tick = (t: number) => {
             if (!document.hidden) lenis.raf(t * 1000);
           };
-          lenis.on("scroll", ScrollTrigger.update);
+
+          lenis.on("scroll", (e: { velocity?: number; progress?: number }) => {
+            bus.velocity = typeof e.velocity === "number" ? e.velocity : 0;
+            paintRail(typeof e.progress === "number" ? e.progress : 0);
+            ScrollTrigger.update();
+          });
+
           gsap.ticker.add(tick);
           setLenis(lenis);
           lenisApi = lenis;
           if (lockCount > 0) lenis.stop();
 
           destroy = () => {
+            usingLenis = false;
+            bus.velocity = 0;
             gsap.ticker.remove(tick);
             lenis.destroy();
             setLenis(null);
@@ -108,6 +165,9 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
     window.addEventListener("orientationchange", onOrientation, { passive: true });
 
     return () => {
+      if (nativeRaf) cancelAnimationFrame(nativeRaf);
+      window.clearTimeout(decayTimer);
+      window.removeEventListener("scroll", onNativeScroll);
       window.removeEventListener("lb:scroll-lock", onLock);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("orientationchange", onOrientation);
@@ -118,7 +178,16 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
     };
   }, [enabled]);
 
-  // 2. Motor declarativo por rota
+  // Zera barra de progresso ao trocar de rota
+  useEffect(() => {
+    if (railRef.current) railRef.current.style.transform = "scale3d(0, 1, 1)";
+    if (window.__lbScroll) {
+      window.__lbScroll.progress = 0;
+      window.__lbScroll.velocity = 0;
+    }
+  }, [pathname]);
+
+  // 2. Motor declarativo por rota (ágil, nítido e imune a atraso em scroll muito rápido)
   useEffect(() => {
     if (!enabled) return;
     let disposed = false;
@@ -131,107 +200,90 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
       ctx = gsap.context(() => {
         gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach((el) => {
           if (el.closest("[data-hero]")) return;
-          if (touch) {
-            // No mobile, nunca oculta o bloco em opacity:0 (impede seções vazias em scroll muito rápido)
-            gsap.fromTo(
-              el,
-              { y: 16, opacity: 0.88 },
-              {
-                y: 0,
-                opacity: 1,
-                duration: 0.42,
-                ease: "lbEase",
-                clearProps: "transform,opacity",
-                scrollTrigger: { trigger: el, start: "top 98%", once: true, fastScrollEnd: true },
+          // Nunca oculta em opacity:0 — evita sensação de tela vazia ou carregamento lento ao descer rápido
+          gsap.fromTo(
+            el,
+            { y: touch ? 14 : 20, opacity: touch ? 0.9 : 0.32 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: touch ? 0.34 : 0.44,
+              delay: touch ? 0 : Math.min(0.12, Number(el.dataset.reveal) || 0),
+              ease: "lbEase",
+              clearProps: "transform,opacity",
+              scrollTrigger: {
+                trigger: el,
+                start: "top 97%",
+                once: true,
+                fastScrollEnd: 1400,
               },
-            );
-            return;
-          }
-          gsap.from(el, {
-            y: 34,
-            autoAlpha: 0,
-            duration: motion.reveal,
-            delay: Number(el.dataset.reveal) || 0,
-            ease: "lbEase",
-            clearProps: "transform,opacity,visibility",
-            scrollTrigger: {
-              trigger: el,
-              start: "top 92%",
-              once: true,
-              fastScrollEnd: true,
             },
-          });
+          );
         });
 
         gsap.utils.toArray<HTMLElement>("[data-split]").forEach((el) => {
           if (el.closest("[data-hero]")) return;
-          // Assinatura Sushi Kaisō: letras caem/sobem como carimbo alternando ±7° (com fastScrollEnd contra seções vazias)
-          SplitText.create(el, {
-            type: "lines,chars",
+          // Assinatura Sushi Kaisō com "words" (nunca quebra palavras) + fastScrollEnd numérico para scroll rápido instantâneo
+          const self = SplitText.create(el, {
+            type: "lines,words,chars",
             mask: "lines",
-            autoSplit: true,
-            onSplit(self) {
+          });
+          self.masks?.forEach((m) => {
+            const mask = m as HTMLElement;
+            mask.style.paddingBottom = "0.14em";
+            mask.style.marginBottom = "-0.14em";
+            mask.style.paddingTop = "0.08em";
+            mask.style.marginTop = "-0.08em";
+          });
+          gsap.from(self.chars, {
+            yPercent: 112,
+            rotation: (i: number) => (i % 2 ? 7 : -7),
+            duration: touch ? 0.4 : 0.56,
+            ease: "lbEase",
+            stagger: touch ? 0.008 : 0.014,
+            clearProps: "transform",
+            onComplete: () => {
               self.masks?.forEach((m) => {
-                const mask = m as HTMLElement;
-                mask.style.paddingBottom = "0.14em";
-                mask.style.marginBottom = "-0.14em";
-                mask.style.paddingTop = "0.08em";
-                mask.style.marginTop = "-0.08em";
+                (m as HTMLElement).style.overflow = "visible";
               });
-              return gsap.from(self.chars, {
-                yPercent: 115,
-                rotation: (i: number) => (i % 2 ? 7 : -7),
-                duration: touch ? 0.62 : 0.85,
-                ease: "lbEase",
-                stagger: touch ? 0.015 : 0.025,
-                clearProps: "transform",
-                onComplete: () => {
-                  self.masks?.forEach((m) => {
-                    (m as HTMLElement).style.overflow = "visible";
-                  });
-                },
-                scrollTrigger: {
-                  trigger: el,
-                  start: touch ? "top 97%" : "top 90%",
-                  once: true,
-                  fastScrollEnd: true,
-                },
-              });
+            },
+            scrollTrigger: {
+              trigger: el,
+              start: touch ? "top 98%" : "top 96%",
+              once: true,
+              fastScrollEnd: 1400,
             },
           });
         });
 
         gsap.utils.toArray<HTMLElement>("[data-lines]").forEach((el) => {
           if (el.closest("[data-hero]")) return;
-          SplitText.create(el, {
-            type: "lines,chars",
+          const self = SplitText.create(el, {
+            type: "lines,words,chars",
             mask: "lines",
-            autoSplit: true,
-            onSplit(self) {
+          });
+          self.masks?.forEach((m) => {
+            const mask = m as HTMLElement;
+            mask.style.paddingBottom = "0.14em";
+            mask.style.marginBottom = "-0.14em";
+          });
+          gsap.from(self.chars, {
+            yPercent: 110,
+            rotation: (i: number) => (i % 2 ? 5 : -5),
+            duration: touch ? 0.38 : 0.52,
+            stagger: touch ? 0.008 : 0.012,
+            ease: "lbEase",
+            clearProps: "transform",
+            onComplete: () => {
               self.masks?.forEach((m) => {
-                const mask = m as HTMLElement;
-                mask.style.paddingBottom = "0.14em";
-                mask.style.marginBottom = "-0.14em";
+                (m as HTMLElement).style.overflow = "visible";
               });
-              return gsap.from(self.chars, {
-                yPercent: 112,
-                rotation: (i: number) => (i % 2 ? 5 : -5),
-                duration: touch ? 0.58 : 0.78,
-                stagger: touch ? 0.012 : 0.02,
-                ease: "lbEase",
-                clearProps: "transform",
-                onComplete: () => {
-                  self.masks?.forEach((m) => {
-                    (m as HTMLElement).style.overflow = "visible";
-                  });
-                },
-                scrollTrigger: {
-                  trigger: el,
-                  start: touch ? "top 97%" : "top 90%",
-                  once: true,
-                  fastScrollEnd: true,
-                },
-              });
+            },
+            scrollTrigger: {
+              trigger: el,
+              start: touch ? "top 98%" : "top 96%",
+              once: true,
+              fastScrollEnd: 1400,
             },
           });
         });
@@ -240,15 +292,15 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
           const split = SplitText.create(el, { type: "words" });
           gsap.fromTo(
             split.words,
-            { opacity: touch ? 0.36 : 0.16 },
+            { opacity: touch ? 0.4 : 0.2 },
             {
               opacity: 1,
               stagger: 0.08,
               ease: "none",
               scrollTrigger: {
                 trigger: el,
-                start: "top 86%",
-                end: "bottom 52%",
+                start: "top 88%",
+                end: "bottom 50%",
                 scrub: true,
               },
             },
@@ -257,17 +309,16 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
 
         gsap.utils.toArray<HTMLElement>("[data-clip]").forEach((el) => {
           if (touch) {
-            // No mobile nunca recorta em inset(100%) — evita cards vazios em flick rápido
             gsap.fromTo(
               el,
-              { y: 16, scale: 0.985 },
+              { y: 12, scale: 0.99 },
               {
                 y: 0,
                 scale: 1,
-                duration: 0.46,
+                duration: 0.36,
                 ease: "lbEase",
                 clearProps: "transform",
-                scrollTrigger: { trigger: el, start: "top 98%", once: true, fastScrollEnd: true },
+                scrollTrigger: { trigger: el, start: "top 98%", once: true, fastScrollEnd: 1400 },
               },
             );
             return;
@@ -276,17 +327,17 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
           const tl = gsap.timeline({
             scrollTrigger: {
               trigger: el,
-              start: "top 90%",
+              start: "top 95%",
               once: true,
-              fastScrollEnd: true,
+              fastScrollEnd: 1400,
             },
           });
           tl.fromTo(
             el,
-            { clipPath: "inset(100% 0% 0% 0%)" },
+            { clipPath: "inset(35% 0% 0% 0%)" },
             {
               clipPath: "inset(0% 0% 0% 0%)",
-              duration: motion.curtain,
+              duration: 0.58,
               ease: "lbCurtain",
               clearProps: "clipPath",
             },
@@ -294,10 +345,10 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
           if (img) {
             tl.fromTo(
               img,
-              { scale: 1.14 },
+              { scale: 1.08 },
               {
                 scale: 1,
-                duration: motion.curtain + 0.3,
+                duration: 0.72,
                 ease: "power3.out",
                 clearProps: "transform",
               },
@@ -313,13 +364,13 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
             { strokeDasharray: len, strokeDashoffset: len },
             {
               strokeDashoffset: 0,
-              duration: touch ? 0.7 : 1.1,
+              duration: touch ? 0.55 : 0.85,
               ease: "power2.inOut",
               scrollTrigger: {
                 trigger: path,
-                start: touch ? "top 98%" : "top 90%",
+                start: "top 96%",
                 once: true,
-                fastScrollEnd: true,
+                fastScrollEnd: 1400,
               },
             },
           );
@@ -327,7 +378,7 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
 
         if (!low) {
           gsap.utils.toArray<HTMLElement>("[data-parallax]").forEach((el) => {
-            const amt = (Number(el.dataset.parallax) || 28) * (touch ? 0.5 : 1);
+            const amt = (Number(el.dataset.parallax) || 28) * (touch ? 0.55 : 1);
             gsap.fromTo(
               el,
               { y: amt },
@@ -345,7 +396,7 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
           });
         }
 
-        // Ondas senoidais vivas 1:1 com o scroll suave do Lenis (scrub: true evita duplo atraso/stutter no PC)
+        // Ondas senoidais vivas 1:1 com o scroll físico (scrub: true)
         gsap.utils.toArray<HTMLElement>("[data-wave-track]").forEach((el) => {
           const dir = el.dataset.waveTrack === "right" ? 1 : -1;
           gsap.fromTo(
@@ -379,40 +430,22 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
     };
     window.addEventListener("load", onLoad, { passive: true });
 
-    // Rede de segurança anti-seção vazia apenas em touch (no PC evita getBoundingClientRect durante desaceleração do Lenis)
-    let settleTimer = 0;
-    const ensureVisibleOnSettle = () => {
-      if (!touch) return;
-      window.clearTimeout(settleTimer);
-      settleTimer = window.setTimeout(() => {
-        const vh = window.innerHeight;
-        document.querySelectorAll<HTMLElement>("[data-reveal], [data-clip]").forEach((el) => {
-          if (el.closest("[data-hero]")) return;
-          const rect = el.getBoundingClientRect();
-          if (rect.top < vh * 1.05) {
-            if (el.style.opacity === "0" || el.style.visibility === "hidden") {
-              gsap.killTweensOf(el);
-              gsap.set(el, { clearProps: "opacity,visibility,transform" });
-            }
-            if (el.style.clipPath && el.style.clipPath.includes("100%")) {
-              gsap.killTweensOf(el);
-              gsap.set(el, { clearProps: "clipPath" });
-            }
-          }
-        });
-      }, 150);
-    };
-    if (touch) window.addEventListener("scroll", ensureVisibleOnSettle, { passive: true });
-
     return () => {
       disposed = true;
       cancelAnimationFrame(raf);
-      window.clearTimeout(settleTimer);
       window.removeEventListener("load", onLoad);
-      if (touch) window.removeEventListener("scroll", ensureVisibleOnSettle);
       ctx?.revert();
     };
   }, [pathname, enabled]);
 
-  return <>{children}</>;
+  return (
+    <>
+      {enabled && (
+        <div className="scroll-progress" aria-hidden="true">
+          <span ref={railRef} className="scroll-progress-bar" />
+        </div>
+      )}
+      {children}
+    </>
+  );
 }

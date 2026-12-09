@@ -116,14 +116,14 @@ export function ExperiencePillars() {
         q(".ana-card").forEach((card) => {
           gsap.fromTo(
             card,
-            { y: 14, opacity: 0.88 },
+            { y: 12, opacity: 0.9 },
             {
               y: 0,
               opacity: 1,
-              duration: 0.42,
+              duration: 0.34,
               ease: "lbEase",
               clearProps: "transform,opacity",
-              scrollTrigger: { trigger: card, start: "top 98%", once: true, fastScrollEnd: true },
+              scrollTrigger: { trigger: card, start: "top 98%", once: true, fastScrollEnd: 1400 },
             },
           );
         });

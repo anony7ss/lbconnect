@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { brand } from "@/config/brand";
 import type { CatalogItem, DeviceCondition } from "@/types/catalog";
@@ -25,7 +25,6 @@ type ConditionFilter = "todos" | DeviceCondition;
 
 export function CatalogExplorer({ items, families, storages }: CatalogExplorerProps) {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const { openInquiry } = useInquiry();
 
   const initialCondition = searchParams.get("condicao");
@@ -36,6 +35,7 @@ export function CatalogExplorer({ items, families, storages }: CatalogExplorerPr
   const [storage, setStorage] = useState<string>(searchParams.get("armazenamento") ?? "todos");
   const [query, setQuery] = useState<string>(searchParams.get("q") ?? "");
 
+  // Sincroniza filtros na URL sem disparar re-navegação RSC (zero travamento ao abrir /catalogo ou filtrar)
   useEffect(() => {
     const params = new URLSearchParams();
     if (condition !== "todos") params.set("condicao", condition);
@@ -43,8 +43,12 @@ export function CatalogExplorer({ items, families, storages }: CatalogExplorerPr
     if (storage !== "todos") params.set("armazenamento", storage);
     if (query.trim()) params.set("q", query.trim());
     const qs = params.toString();
-    router.replace(qs ? `/catalogo?${qs}` : "/catalogo", { scroll: false });
-  }, [condition, family, storage, query, router]);
+    const target = qs ? `/catalogo?${qs}` : "/catalogo";
+    const current = `${window.location.pathname}${window.location.search}`;
+    if (current !== target) {
+      window.history.replaceState(null, "", target);
+    }
+  }, [condition, family, storage, query]);
 
   const filtered = useMemo(() => {
     const q = normalizeQuery(query);
@@ -184,6 +188,7 @@ export function CatalogExplorer({ items, families, storages }: CatalogExplorerPr
                         alt={`${item.name} — ${formatCondition(item.condition)}`}
                         width={760}
                         height={950}
+                        loading="eager"
                         sizes="(max-width: 719px) 92vw, (max-width: 1199px) 45vw, 30vw"
                       />
                     )}

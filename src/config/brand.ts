@@ -31,10 +31,13 @@ export const isChristmasMode =
 
 const defaultMapsUrl =
   "https://www.google.com/maps/search/?api=1&query=Avenida+Assis+Brasil+3982+Porto+Alegre+RS";
+const defaultGoogleReviewsUrl =
+  "https://www.google.com/maps/search/?api=1&query=LB+Connect+Avenida+Assis+Brasil+3982+Porto+Alegre+RS";
 const defaultMapsEmbed =
   "https://maps.google.com/maps?q=Avenida+Assis+Brasil,+3982,+Porto+Alegre,+RS&t=&z=16&ie=UTF8&iwloc=&output=embed";
 
 const mapsUrl = parse(z.url(), process.env.NEXT_PUBLIC_GOOGLE_MAPS_URL) ?? defaultMapsUrl;
+const googleReviewsUrl = parse(z.url(), process.env.NEXT_PUBLIC_GOOGLE_REVIEWS_URL) ?? defaultGoogleReviewsUrl;
 const mapsEmbed =
   parse(
     z.url().refine((u) => new URL(u).hostname.endsWith("google.com")),
@@ -62,6 +65,7 @@ export const brand = {
   instagramUrl,
   instagramHandle,
   mapsUrl,
+  googleReviewsUrl,
   mapsEmbed,
 } as const;
 

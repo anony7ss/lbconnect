@@ -174,10 +174,6 @@ export function Navbar() {
 
   return (
     <>
-      <a href="#main" className="skip-link">
-        Pular para o conteúdo principal
-      </a>
-
       <header
         className={`nav nav-${resolvedTone}${compact && !open ? " is-compact" : ""}${hidden && !open ? " is-hidden" : ""}${open ? " is-menu-open" : ""}`}
       >

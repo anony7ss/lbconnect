@@ -1,3 +1,24 @@
+/* Barra superior ultrafina de progresso de scroll (GPU 60/120/144Hz — feedback tátil da rolagem) */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  z-index: 140;
+  pointer-events: none;
+  background: transparent;
+}
+.scroll-progress-bar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--brand-blue) 0%, var(--brand-blue-on-dark) 100%);
+  transform-origin: 0% 50%;
+  transform: scale3d(0, 1, 1);
+  will-change: transform;
+}
+
 /* Máscaras SplitText com folga para acentos e descendentes (Chango + Bricolage) */
 .split-line {
   padding-bottom: 0.24em;
@@ -40,7 +61,7 @@
   height: min(560px, 68vh);
   perspective: 1400px;
   will-change: transform, opacity;
-  filter: drop-shadow(0 30px 48px rgba(0, 0, 0, 0.42));
+  filter: drop-shadow(0 18px 22px rgba(0, 0, 0, 0.36));
 }
 .preloader-flip {
   position: relative;
@@ -93,24 +114,29 @@
 .preloader-bottom-pct {
   font-family: var(--font-display), sans-serif;
   font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
   color: var(--brand-blue-on-dark);
 }
 .preloader-bar {
+  position: relative;
   display: block;
   width: 100%;
   height: 4px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
   overflow: hidden;
+  isolation: isolate;
+  transform: translateZ(0);
 }
 .preloader-bar-fill {
+  position: absolute;
+  inset: 0;
   display: block;
-  width: 100%;
-  height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--brand-blue) 0%, var(--brand-blue-on-dark) 60%, #ffffff 100%);
-  transform-origin: 0 50%;
-  transform: scaleX(0);
+  background: linear-gradient(90deg, var(--brand-blue) 0%, var(--brand-blue-on-dark) 100%);
+  transform-origin: 0% 50%;
+  transform: scale3d(0, 1, 1);
+  will-change: transform;
 }
 @media (max-width: 1023px) {
   .preloader-phone-stage {
@@ -120,20 +146,35 @@
 }
 
 /* ==========================================================================
-   Cortina Vertical de Transição entre Páginas (Limpa + Destino + Barra Viva)
+   Véu Monolítico de Transição entre Páginas (100% #0A0A0A sem navbar nem flashes)
    ========================================================================== */
+html[data-route-transition="1"],
+html[data-route-transition="1"] body,
+html[data-route-transition="1"] .safe-area-edge {
+  background-color: #0a0a0a !important;
+}
+html[data-route-transition="1"] .nav,
+html[data-route-transition="1"] .site-menu,
+html[data-route-transition="1"] .scroll-progress,
+html[data-route-transition="1"] .christmas-snow,
+html[data-route-transition="1"] .traveler-layer {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
 .route-veil {
   position: fixed;
-  inset: 0;
-  z-index: 160;
+  inset: -24px;
+  z-index: 500;
   visibility: hidden;
+  opacity: 0;
   display: grid;
   place-items: center;
-  padding: var(--pad-x);
-  background: var(--bg-black);
+  padding: calc(var(--pad-x) + 24px);
+  background: #0a0a0a;
   color: var(--ink-light);
-  pointer-events: none;
-  will-change: transform;
+  pointer-events: all;
+  will-change: opacity;
 }
 .route-veil-inner {
   width: min(320px, 100%);
@@ -171,26 +212,34 @@
   gap: 12px;
 }
 .route-veil-bar {
+  position: relative;
+  display: block;
   flex: 1;
+  min-width: 0;
   height: 5px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
   overflow: hidden;
+  isolation: isolate;
+  transform: translateZ(0);
 }
 .route-veil-bar-fill {
+  position: absolute;
+  inset: 0;
   display: block;
-  width: 100%;
-  height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--brand-blue) 0%, var(--brand-blue-on-dark) 60%, #ffffff 100%);
-  transform-origin: 0 50%;
-  transform: scaleX(0);
+  background: linear-gradient(90deg, var(--brand-blue) 0%, var(--brand-blue-on-dark) 100%);
+  transform-origin: 0% 50%;
+  transform: scale3d(0, 1, 1);
+  will-change: transform;
 }
 .route-veil-pct {
+  flex: none;
   font-family: var(--font-display), sans-serif;
   font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
   color: var(--brand-blue-on-dark);
-  min-width: 36px;
+  min-width: 56px;
   text-align: right;
 }
 
@@ -268,8 +317,8 @@
       height 0.22s var(--ease-lb),
       margin 0.22s var(--ease-lb),
       background-color 0.2s ease,
-      border-color 0.2s ease,
-      transform 0.2s var(--ease-lb);
+      border-color 0.2s ease;
+    will-change: transform;
   }
 
   .lb-cursor.is-on-dark .lb-cursor-dot {

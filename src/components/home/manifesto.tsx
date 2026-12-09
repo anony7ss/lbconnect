@@ -49,9 +49,10 @@ export function Manifesto() {
 
           <div className="ed-note" data-reveal>
             <h2 className="ed-note-title">
-              Menos pressa.
-              <br />
-              Mais <em>confiança.</em>
+              <span className="ed-note-line">Menos pressa.</span>
+              <span className="ed-note-line">
+                Mais <em>confiança.</em>
+              </span>
             </h2>
             <p>
               Escolher um iPhone não precisa parecer uma compra impessoal. Na {brand.name}, cada atendimento respeita o

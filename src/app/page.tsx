@@ -11,6 +11,7 @@ import { ExperiencePillars } from "@/components/home/experience-pillars";
 import { AppleUniverse } from "@/components/home/apple-universe";
 import { TechnicalCare } from "@/components/home/technical-care";
 import { StoreLocation } from "@/components/home/store-location";
+import { ReviewsCarousel } from "@/components/home/reviews-carousel";
 import { FinalCta } from "@/components/home/final-cta";
 
 export const metadata = pageMetadata("Início", brand.description, "/");
@@ -34,9 +35,11 @@ export default function HomePage() {
       <TechnicalCare />
       <WaveDivider bg="#0A0A0A" fill="#FFFFFF" dir="left" flip />
       <StoreLocation />
-      <WaveDivider bg="#FFFFFF" fill="#EAECEF" dir="right" />
+      <WaveDivider bg="#FFFFFF" fill="#0A0A0A" dir="right" />
+      <ReviewsCarousel />
+      <WaveDivider bg="#0A0A0A" fill="#EAECEF" dir="left" flip />
       <FinalCta />
-      <WaveDivider bg="#EAECEF" fill="#0A0A0A" dir="left" />
+      <WaveDivider bg="#EAECEF" fill="#0A0A0A" dir="right" />
     </Home3DProvider>
   );
 }

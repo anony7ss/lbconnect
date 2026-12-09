@@ -22,7 +22,8 @@ export function getRecommendedDpr(): [number, number] {
 }
 
 export function getEnvResolution(): number {
-  if (typeof window === "undefined") return 256;
+  if (typeof window === "undefined") return 128;
   const isMobile = window.matchMedia("(max-width: 960px)").matches || window.matchMedia("(pointer: coarse)").matches;
-  return isMobile ? 128 : 256;
+  // 64 mobile / 128 desktop reduz em 4x o tempo de bake PMREM sem perda visual nos reflexos de estúdio
+  return isMobile ? 64 : 128;
 }

@@ -13,7 +13,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { brand, isChristmasMode } from "@/config/brand";
-import { gsap, motion, scrollToId, scrollToTop } from "@/lib/gsap";
+import { gsap, lockScroll, scrollToId, scrollToTop } from "@/lib/gsap";
 import { SantaHat } from "@/components/christmas/santa-hat";
 import { useMotionEnabled } from "@/components/motion/motion-preference";
 
@@ -28,14 +28,15 @@ function routeLabel(href: string): string {
   if (clean === "/sobre") return "Sobre a Loja";
   if (clean === "/privacidade") return "Privacidade";
   if (clean === "/termos") return "Termos de Uso";
+  if (clean === "/cookies") return "Política de Cookies";
   return brand.name;
 }
 
 /**
- * Cortina vertical fluida de transição entre rotas (yPercent: 100 -> 0 -> -100):
- * - Mantém o movimento vertical limpo e elegante, agora enriquecido com nome da página de destino,
- *   marca LB CONNECT e barra de progresso viva (00% -> 84% -> 100%)
- * - Prefetch no hover, foco acessível em <main> e timeout de segurança (3.5s)
+ * Transição monolítica ultra-clean entre páginas (Preto Puro #0A0A0A de ponta a ponta):
+ * - Cobre 100% da tela, navbar, Dynamic Island e safe-areas sem nenhum flash de outra cor
+ * - Progresso único travado em 0%..100% (sempre crava 100% antes de revelar a nova página)
+ * - Só dissolve o véu depois que a nova rota já está pronta e assentada atrás da tela preta
  */
 export function TransitionProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -49,43 +50,79 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
 
   const [destLabel, setDestLabel] = useState<string>(brand.name);
   const busy = useRef(false);
+  const locked = useRef(false);
   const pending = useRef<string | null>(null);
   const safety = useRef(0);
+  const revealDelay = useRef(0);
+  const activeTl = useRef<gsap.core.Timeline | null>(null);
+  const progressObj = useRef({ v: 0 });
+
+  const setTransitionLock = useCallback((on: boolean) => {
+    if (locked.current === on) return;
+    locked.current = on;
+    lockScroll(on);
+  }, []);
+
+  const renderProgress = useCallback((value: number) => {
+    const clamped = Math.max(0, Math.min(100, value));
+    if (barRef.current) {
+      barRef.current.style.transform = `scale3d(${clamped / 100}, 1, 1)`;
+    }
+    if (pctRef.current) {
+      pctRef.current.textContent = `${String(Math.round(clamped)).padStart(2, "0")}%`;
+    }
+  }, []);
 
   const reveal = useCallback(() => {
     window.clearTimeout(safety.current);
+    window.clearTimeout(revealDelay.current);
     const veil = veilRef.current;
     if (!veil) return;
 
-    const pctObj = { v: 84 };
+    activeTl.current?.kill();
+
+    const startVal = Math.max(0, Math.min(99, progressObj.current.v));
+    const fillDuration = Math.max(0.18, Math.min(0.32, ((100 - startVal) / 100) * 0.5));
+    const holdEnd = fillDuration + 0.12;
+
     const tl = gsap.timeline({
       onComplete: () => {
+        activeTl.current = null;
         busy.current = false;
-        gsap.set(veil, { visibility: "hidden", yPercent: 100 });
-        gsap.set(innerRef.current, { autoAlpha: 0, y: 14 });
-        gsap.set(barRef.current, { scaleX: 0 });
-        if (pctRef.current) pctRef.current.textContent = "00%";
+        setTransitionLock(false);
+        delete document.documentElement.dataset.routeTransition;
+        gsap.set(veil, { autoAlpha: 0, visibility: "hidden" });
+        gsap.set(innerRef.current, { autoAlpha: 0, y: 10 });
+        progressObj.current.v = 0;
+        renderProgress(0);
+        window.dispatchEvent(new CustomEvent<string | null>("lb:overlay-theme", { detail: null }));
         document.getElementById("main")?.focus({ preventScroll: true });
         window.dispatchEvent(new Event("lb:route-in"));
       },
     });
+    activeTl.current = tl;
 
-    tl.to(barRef.current, { scaleX: 1, duration: 0.2, ease: "power2.out" }, 0)
-      .to(
-        pctObj,
-        {
-          v: 100,
-          duration: 0.2,
-          ease: "power2.out",
-          onUpdate: () => {
-            if (pctRef.current) pctRef.current.textContent = `${Math.round(pctObj.v)}%`;
-          },
-        },
-        0,
-      )
-      .to(innerRef.current, { autoAlpha: 0, y: -14, duration: 0.24, ease: "power2.in" }, 0.14)
-      .to(veil, { yPercent: -100, duration: motion.route + 0.08, ease: "lbCurtain" }, 0.18);
-  }, []);
+    // 1. Completa 100% com a tela ainda 100% preta e limpa
+    tl.to(
+      progressObj.current,
+      {
+        v: 100,
+        duration: fillDuration,
+        ease: "power2.out",
+        onUpdate: () => renderProgress(progressObj.current.v),
+        onComplete: () => renderProgress(100),
+      },
+      0,
+    )
+      // 2. Após 100% cravado + respiro de 120ms, recolhe conteúdo central
+      .to(innerRef.current, { autoAlpha: 0, y: -8, duration: 0.18, ease: "power2.in" }, holdEnd)
+      // 3. Libera cor do tema + dissolve o véu preto de forma uniforme revelando a nova página + navbar prontas
+      .add(() => {
+        delete document.documentElement.dataset.routeTransition;
+        window.dispatchEvent(new CustomEvent<string | null>("lb:overlay-theme", { detail: null }));
+      }, holdEnd + 0.16)
+      .to(veil, { autoAlpha: 0, duration: 0.32, ease: "power2.out" }, holdEnd + 0.16);
+  }, [renderProgress, setTransitionLock]);
 
   useEffect(() => {
     if (pending.current && pending.current.split(/[?#]/)[0] === pathname) {
@@ -96,11 +133,23 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
       } else {
         scrollToTop();
       }
-      requestAnimationFrame(() => requestAnimationFrame(reveal));
+      // Aguarda 120ms atrás do véu preto sólido para SplitText, Navbar e ScrollTrigger assentarem invisivelmente
+      window.clearTimeout(revealDelay.current);
+      revealDelay.current = window.setTimeout(() => {
+        requestAnimationFrame(reveal);
+      }, 120);
     }
   }, [pathname, reveal]);
 
-  useEffect(() => () => window.clearTimeout(safety.current), []);
+  useEffect(() => {
+    return () => {
+      activeTl.current?.kill();
+      window.clearTimeout(safety.current);
+      window.clearTimeout(revealDelay.current);
+      setTransitionLock(false);
+      delete document.documentElement.dataset.routeTransition;
+    };
+  }, [setTransitionLock]);
 
   const navigate = useCallback(
     (href: string) => {
@@ -122,35 +171,52 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
 
       busy.current = true;
       pending.current = href;
+      setTransitionLock(true);
+      document.documentElement.dataset.routeTransition = "1";
       setDestLabel(routeLabel(href));
       router.prefetch(href);
 
-      gsap.killTweensOf([veil, innerRef.current, barRef.current]);
-      gsap.set(veil, { visibility: "visible", yPercent: 100 });
-      gsap.set(innerRef.current, { autoAlpha: 0, y: 16 });
-      gsap.set(barRef.current, { scaleX: 0 });
-      if (pctRef.current) pctRef.current.textContent = "00%";
+      activeTl.current?.kill();
+      gsap.killTweensOf([veil, innerRef.current]);
+      gsap.set(veil, { visibility: "visible", autoAlpha: 0 });
+      gsap.set(innerRef.current, { autoAlpha: 0, y: 12 });
+      progressObj.current.v = 0;
+      renderProgress(0);
 
-      const pctObj = { v: 0 };
-      const enterTl = gsap.timeline({
-        onComplete: () => router.push(href),
-      });
+      // Mantém Dynamic Island, fundo e safe-areas 100% pretos (#0A0A0A) durante toda a transição
+      window.dispatchEvent(new CustomEvent<string | null>("lb:overlay-theme", { detail: "#0A0A0A" }));
+
+      const enterTl = gsap.timeline();
+      activeTl.current = enterTl;
 
       enterTl
-        .to(veil, { yPercent: 0, duration: motion.route, ease: "lbCurtain" }, 0)
-        .to(innerRef.current, { autoAlpha: 1, y: 0, duration: 0.3, ease: "lbEase" }, 0.14)
-        .to(barRef.current, { scaleX: 0.84, duration: 0.36, ease: "power2.out" }, 0.16)
+        // Fecha instantaneamente em véu preto limpo (sem metade branca / metade preta)
+        .to(veil, { autoAlpha: 1, duration: 0.24, ease: "power2.out" }, 0)
+        .to(innerRef.current, { autoAlpha: 1, y: 0, duration: 0.24, ease: "lbEase" }, 0.1)
         .to(
-          pctObj,
+          progressObj.current,
           {
-            v: 84,
-            duration: 0.36,
+            v: 82,
+            duration: 0.34,
             ease: "power2.out",
-            onUpdate: () => {
-              if (pctRef.current) pctRef.current.textContent = `${String(Math.round(pctObj.v)).padStart(2, "0")}%`;
-            },
+            onUpdate: () => renderProgress(progressObj.current.v),
           },
-          0.16,
+          0.12,
+        )
+        // Troca a rota somente com a tela 100% coberta em preto sólido
+        .add(() => {
+          router.push(href);
+        }, 0.26)
+        // Se a rota demorar, avança suavemente até 92% sem jamais congelar nem extrapolar
+        .to(
+          progressObj.current,
+          {
+            v: 92,
+            duration: 1.8,
+            ease: "power1.out",
+            onUpdate: () => renderProgress(progressObj.current.v),
+          },
+          0.46,
         );
 
       safety.current = window.setTimeout(() => {
@@ -158,9 +224,9 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
           pending.current = null;
           reveal();
         }
-      }, 3500);
+      }, 3600);
     },
-    [enabled, pathname, reveal, router],
+    [enabled, pathname, renderProgress, reveal, router, setTransitionLock],
   );
 
   return (

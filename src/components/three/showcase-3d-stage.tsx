@@ -72,16 +72,53 @@ export function Showcase3DStage({
     const el = rootRef.current;
     const isTouchDevice = window.matchMedia("(pointer: coarse)").matches;
     let mountTimer = 0;
+    let routeListener: (() => void) | null = null;
+    let scrollListener: (() => void) | null = null;
+    let currentlyVisible = false;
 
-    // Aguarda ~150ms após entrar na tela para montar/compilar shaders WebGL sem gerar stutter durante o scroll rápido no PC ou mobile
+    const clearPending = () => {
+      window.clearTimeout(mountTimer);
+      if (routeListener) {
+        window.removeEventListener("lb:route-in", routeListener);
+        routeListener = null;
+      }
+      if (scrollListener) {
+        window.removeEventListener("scroll", scrollListener);
+        scrollListener = null;
+      }
+    };
+
+    const scheduleAfterScrollSettle = () => {
+      window.clearTimeout(mountTimer);
+      mountTimer = window.setTimeout(() => {
+        if (!currentlyVisible) return;
+        clearPending();
+        requestAnimationFrame(() => setNearViewport(true));
+      }, isTouchDevice ? 300 : 260);
+    };
+
+    // Só compila WebGL quando o scroll estabilizar no palco (zero engasgos ao descer muito rápido!)
     const activeObs = new IntersectionObserver(
       (entries) => {
         const visible = Boolean(entries[0]?.isIntersecting);
+        currentlyVisible = visible;
         setInView(visible);
+        clearPending();
 
-        window.clearTimeout(mountTimer);
         if (visible) {
-          mountTimer = window.setTimeout(() => setNearViewport(true), isTouchDevice ? 180 : 140);
+          if (document.documentElement.dataset.routeTransition === "1") {
+            const mountNow = () => {
+              clearPending();
+              requestAnimationFrame(() => setNearViewport(true));
+            };
+            routeListener = mountNow;
+            window.addEventListener("lb:route-in", mountNow, { once: true });
+            mountTimer = window.setTimeout(mountNow, 1800);
+          } else {
+            scrollListener = scheduleAfterScrollSettle;
+            window.addEventListener("scroll", scrollListener, { passive: true });
+            scheduleAfterScrollSettle();
+          }
         } else if (isTouchDevice) {
           mountTimer = window.setTimeout(() => {
             setNearViewport(false);
@@ -89,12 +126,13 @@ export function Showcase3DStage({
           }, 420);
         }
       },
-      { rootMargin: isTouchDevice ? "60px 0px" : "120px 0px" },
+      { rootMargin: isTouchDevice ? "40px 0px" : "80px 0px" },
     );
 
     activeObs.observe(el);
     return () => {
-      window.clearTimeout(mountTimer);
+      currentlyVisible = false;
+      clearPending();
       activeObs.disconnect();
     };
   }, [canRender3D]);

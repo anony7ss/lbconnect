@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
@@ -45,19 +45,6 @@ export function IPhoneModel({ stateRef, onReady }: IPhoneModelProps) {
     });
     return clone;
   }, [scene]);
-
-  useEffect(() => {
-    return () => {
-      normalizedScene.traverse((obj) => {
-        if ((obj as THREE.Mesh).isMesh) {
-          const mesh = obj as THREE.Mesh;
-          mesh.geometry?.dispose();
-          const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-          mats.forEach((m) => m?.dispose?.());
-        }
-      });
-    };
-  }, [normalizedScene]);
 
   useFrame((state, rawDelta) => {
     const group = groupRef.current;

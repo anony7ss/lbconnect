@@ -145,6 +145,10 @@ for (const [label, vw, vh, isTouchDev] of [
     await page.waitForTimeout(1400);
     await page.screenshot({ path: `docs/captures/home-${label}-care.png` });
 
+    await page.locator("#avaliacoes").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(750);
+    await page.screenshot({ path: `docs/captures/home-${label}-reviews.png` });
+
     await page.locator(".final-cta").scrollIntoViewIfNeeded();
     await page.waitForTimeout(1400);
     await page.screenshot({ path: `docs/captures/home-${label}-final.png` });
@@ -209,6 +213,10 @@ for (const [label, vw, vh, isTouchDev] of [
     await page.waitForTimeout(550);
     await page.screenshot({ path: `docs/captures/home-${label}-location.png` });
 
+    await page.locator("#avaliacoes").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: `docs/captures/home-${label}-reviews.png` });
+
     await page.locator(".final-cta").scrollIntoViewIfNeeded();
     await page.waitForTimeout(1200);
     await page.screenshot({ path: `docs/captures/home-${label}-final.png` });
@@ -261,10 +269,17 @@ for (const route of [
   "/sobre",
   "/privacidade",
   "/termos",
+  "/cookies",
 ]) {
   const res = await flowPage.goto(`${base}${route}`, { waitUntil: "networkidle" });
   const overflow = await flowPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   routesOk[route] = { status: res?.status() ?? 0, overflow };
+  if (route === "/termos") {
+    await flowPage.screenshot({ path: "docs/captures/termos-desktop-1440.png" });
+  }
+  if (route === "/cookies") {
+    await flowPage.screenshot({ path: "docs/captures/cookies-desktop-1440.png" });
+  }
 }
 
 // Captura /catalogo e /catalogo/iphone-15-pro-novo + testa filtros e diálogo de consulta

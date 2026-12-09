@@ -36,14 +36,16 @@ function colorAtDocY(sections: CachedSection[], docY: number, fallback: string):
 /**
  * Solução unificada Brasa + Sushi Kaisō para iOS 26 Safari Liquid Glass, Dynamic Island e Footer:
  * - Mantém faixas fixas de >= 11px (safe-area-edge-top / bottom) exigidas pelo sampling do Liquid Glass
- * - Atualiza <meta name="theme-color">, html/body background (overscroll) e scrollbar sem layout thrashing
- * - Escuta visualViewport scroll/resize para acompanhar o bounce elástico e a barra retrátil do Safari
- * - Sincroniza imediatamente com menu fullscreen preto (#0A0A0A)
+ * - Responde a `lb:overlay-theme` (transição de página preta, Preloader preto e menu fullscreen preto)
+ *   para a Dynamic Island acompanhar a tela preta sem jamais piscar branco!
+ * - Zero getBoundingClientRect() durante scroll ou animação da barra retrátil do Safari
  */
 export function ThemeColor() {
   const pathname = usePathname();
   const topEdgeRef = useRef<HTMLDivElement>(null);
   const bottomEdgeRef = useRef<HTMLDivElement>(null);
+  const overlayThemeRef = useRef<string | null>(null);
+  const menuOpenRef = useRef(false);
 
   useEffect(() => {
     let rafId = 0;
@@ -52,7 +54,7 @@ export function ThemeColor() {
     let lastBottom = "";
     let lastBg = "";
     let lastDocH = 0;
-    let menuOpen = false;
+    let lastWinW = window.innerWidth;
     let cached: CachedSection[] = [];
     let maxScroll = 0;
     let vh = window.innerHeight;
@@ -112,8 +114,10 @@ export function ThemeColor() {
 
     const update = () => {
       rafId = 0;
-      if (menuOpen) {
-        applyColors("#0A0A0A", "#0A0A0A", "#0A0A0A");
+      const inRouteTransition = document.documentElement.dataset.routeTransition === "1";
+      const activeOverlay = inRouteTransition || menuOpenRef.current ? "#0A0A0A" : overlayThemeRef.current;
+      if (activeOverlay) {
+        applyColors(activeOverlay, activeOverlay, activeOverlay);
         return;
       }
 
@@ -133,8 +137,6 @@ export function ThemeColor() {
           ? lastColor
           : colorAtDocY(cached, scrollY + offsetTop + viewportHeight - 6, lastColor);
 
-      // Na metade inferior (e no rodapé preto #0A0A0A), mantém html/body na cor da base
-      // para o overscroll e o Liquid Glass inferior jamais exibirem faixa branca
       const pageBg = scrollY > maxScroll * 0.45 ? bottomColor : topColor;
       applyColors(topColor, bottomColor, pageBg);
     };
@@ -143,7 +145,7 @@ export function ThemeColor() {
       if (!rafId) rafId = requestAnimationFrame(update);
     };
 
-    const onResize = () => {
+    const fullRefresh = () => {
       if (resizeRaf) return;
       resizeRaf = requestAnimationFrame(() => {
         resizeRaf = 0;
@@ -152,32 +154,57 @@ export function ThemeColor() {
       });
     };
 
+    // Só refaz medição DOM quando a largura muda (ignora retração da barra do Safari no scroll mobile)
+    const onWindowResize = () => {
+      if (window.innerWidth === lastWinW) {
+        const vv = window.visualViewport;
+        vh = vv ? vv.height : window.innerHeight;
+        maxScroll = Math.max(0, lastDocH - vh);
+        scheduleUpdate();
+        return;
+      }
+      lastWinW = window.innerWidth;
+      fullRefresh();
+    };
+
+    const onViewportResize = () => {
+      const vv = window.visualViewport;
+      vh = vv ? vv.height : window.innerHeight;
+      maxScroll = Math.max(0, lastDocH - vh);
+      scheduleUpdate();
+    };
+
     const onBodyResize = () => {
-      if (Math.abs(document.documentElement.scrollHeight - lastDocH) < 2) return;
-      onResize();
+      if (Math.abs(document.documentElement.scrollHeight - lastDocH) < 4) return;
+      fullRefresh();
     };
 
     const onMenuToggle = (e: Event) => {
-      menuOpen = Boolean((e as CustomEvent<boolean>).detail);
-      scheduleUpdate();
+      menuOpenRef.current = Boolean((e as CustomEvent<boolean>).detail);
+      update();
+    };
+
+    const onOverlayTheme = (e: Event) => {
+      overlayThemeRef.current = (e as CustomEvent<string | null>).detail ?? null;
+      update();
     };
 
     refreshCache();
     update();
-    const t1 = window.setTimeout(onResize, 180);
-    const t2 = window.setTimeout(onResize, 620);
-    const t3 = window.setTimeout(onResize, 2150);
+    const t1 = window.setTimeout(fullRefresh, 220);
+    const t2 = window.setTimeout(fullRefresh, 750);
 
     const ro = new ResizeObserver(onBodyResize);
     ro.observe(document.body);
 
     window.addEventListener("scroll", scheduleUpdate, { passive: true });
-    window.addEventListener("resize", onResize, { passive: true });
-    window.addEventListener("lb:route-in", onResize);
-    window.addEventListener("lb:refresh", onResize);
-    window.addEventListener("lb:preloader-done", onResize);
+    window.addEventListener("resize", onWindowResize, { passive: true });
+    window.addEventListener("lb:route-in", fullRefresh);
+    window.addEventListener("lb:refresh", fullRefresh);
+    window.addEventListener("lb:preloader-done", fullRefresh);
     window.addEventListener("lb:menu-toggle", onMenuToggle);
-    window.visualViewport?.addEventListener("resize", onResize, { passive: true });
+    window.addEventListener("lb:overlay-theme", onOverlayTheme);
+    window.visualViewport?.addEventListener("resize", onViewportResize, { passive: true });
     window.visualViewport?.addEventListener("scroll", scheduleUpdate, { passive: true });
 
     return () => {
@@ -185,15 +212,15 @@ export function ThemeColor() {
       if (resizeRaf) cancelAnimationFrame(resizeRaf);
       window.clearTimeout(t1);
       window.clearTimeout(t2);
-      window.clearTimeout(t3);
       ro.disconnect();
       window.removeEventListener("scroll", scheduleUpdate);
-      window.removeEventListener("resize", onResize);
-      window.removeEventListener("lb:route-in", onResize);
-      window.removeEventListener("lb:refresh", onResize);
-      window.removeEventListener("lb:preloader-done", onResize);
+      window.removeEventListener("resize", onWindowResize);
+      window.removeEventListener("lb:route-in", fullRefresh);
+      window.removeEventListener("lb:refresh", fullRefresh);
+      window.removeEventListener("lb:preloader-done", fullRefresh);
       window.removeEventListener("lb:menu-toggle", onMenuToggle);
-      window.visualViewport?.removeEventListener("resize", onResize);
+      window.removeEventListener("lb:overlay-theme", onOverlayTheme);
+      window.visualViewport?.removeEventListener("resize", onViewportResize);
       window.visualViewport?.removeEventListener("scroll", scheduleUpdate);
     };
   }, [pathname]);

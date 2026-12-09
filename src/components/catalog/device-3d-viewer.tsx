@@ -65,8 +65,44 @@ export function Device3DViewer({
   const canUse3D = motionOn && hardwareCanUse3D;
 
   const stageRef = useRef<HTMLDivElement>(null);
+  const [mount3D, setMount3D] = useState(false);
+  const [inView, setInView] = useState(true);
   const [ready3D, setReady3D] = useState(false);
   const [activePreset, setActivePreset] = useState<AnglePreset>("back");
+
+  // Aguarda a cortina de transição de página encerrar completamente antes de compilar shaders WebGL (entrada 100% lisa!)
+  useEffect(() => {
+    if (!canUse3D) return;
+    let mounted = false;
+    let rafId = 0;
+    const trigger = () => {
+      if (mounted) return;
+      mounted = true;
+      rafId = requestAnimationFrame(() => setMount3D(true));
+    };
+
+    const inTransition = document.documentElement.dataset.routeTransition === "1";
+    const timer = window.setTimeout(trigger, inTransition ? 1800 : 90);
+    if (inTransition) {
+      window.addEventListener("lb:route-in", trigger, { once: true });
+    }
+    return () => {
+      window.clearTimeout(timer);
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("lb:route-in", trigger);
+    };
+  }, [canUse3D]);
+
+  // Pausa GPU (frameloop="never") quando o usuário desce para os produtos relacionados
+  useEffect(() => {
+    if (!canUse3D || !stageRef.current) return;
+    const obs = new IntersectionObserver(
+      (entries) => setInView(Boolean(entries[0]?.isIntersecting)),
+      { rootMargin: "140px 0px" },
+    );
+    obs.observe(stageRef.current);
+    return () => obs.disconnect();
+  }, [canUse3D]);
 
   const stateRef = useRef<Detail3DState>({
     rotY: Math.PI * 0.14,
@@ -151,15 +187,23 @@ export function Device3DViewer({
               width={1000}
               height={1250}
               priority
+              loading="eager"
+              decoding="sync"
               sizes="(max-width: 1023px) 92vw, 48vw"
             />
           )}
         </div>
 
-        {canUse3D && (
+        {canUse3D && mount3D && (
           <ViewerErrorBoundary fallback={null}>
             <div className={`detail-3d-canvas-wrap${showCanvas ? " is-ready" : ""}`}>
-              <Device3DCanvas colorId={colorId} colorHex={colorHex} stateRef={stateRef} onReady={handleReady} />
+              <Device3DCanvas
+                colorId={colorId}
+                colorHex={colorHex}
+                active={inView}
+                stateRef={stateRef}
+                onReady={handleReady}
+              />
             </div>
           </ViewerErrorBoundary>
         )}

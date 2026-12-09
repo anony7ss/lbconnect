@@ -152,24 +152,6 @@ main {
   border: 0;
 }
 
-.skip-link {
-  position: fixed;
-  top: 12px;
-  left: 16px;
-  z-index: 250;
-  padding: 10px 18px;
-  border-radius: var(--radius-pill);
-  background: var(--ink);
-  color: var(--ink-light);
-  font-size: 0.85rem;
-  font-weight: 600;
-  transform: translateY(-160%);
-  transition: transform 0.25s var(--ease-lb);
-}
-.skip-link:focus {
-  transform: translateY(0);
-}
-
 .container {
   width: 100%;
   max-width: calc(var(--container-max) + 2 * var(--pad-x));

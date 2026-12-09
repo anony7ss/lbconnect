@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, useEffect, useMemo, useRef } from "react";
+import { Suspense, useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
@@ -104,18 +104,7 @@ function TravelerModel({
     return clone;
   }, [scene]);
 
-  useEffect(() => {
-    return () => {
-      normalizedScene.traverse((obj) => {
-        if ((obj as THREE.Mesh).isMesh) {
-          const mesh = obj as THREE.Mesh;
-          mesh.geometry?.dispose();
-          const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-          mats.forEach((m) => m?.dispose?.());
-        }
-      });
-    };
-  }, [normalizedScene]);
+  // Geometrias e texturas pertencem ao cache global do useGLTF (reutilizadas sem re-upload entre / e /catalogo/[slug])
 
   useFrame((state, rawDelta) => {
     const group = groupRef.current;
@@ -270,14 +259,14 @@ function TravelerModel({
       group.rotation.z = rotZ;
       group.scale.setScalar(targetScale);
     } else {
-      const dampPos = s.isDragging ? 18 : 17;
-      const dampRot = s.isDragging ? 18 : 11;
+      const dampPos = s.isDragging ? 20 : 22;
+      const dampRot = s.isDragging ? 20 : 14;
       group.position.x = THREE.MathUtils.damp(group.position.x, worldX, dampPos, delta);
       group.position.y = THREE.MathUtils.damp(group.position.y, worldY, dampPos, delta);
       group.rotation.y = THREE.MathUtils.damp(group.rotation.y, rotY, dampRot, delta);
       group.rotation.x = THREE.MathUtils.damp(group.rotation.x, rotX, dampRot, delta);
       group.rotation.z = THREE.MathUtils.damp(group.rotation.z, rotZ, dampRot, delta);
-      const nextScale = THREE.MathUtils.damp(group.scale.x, targetScale, 14, delta);
+      const nextScale = THREE.MathUtils.damp(group.scale.x, targetScale, 18, delta);
       group.scale.setScalar(nextScale);
     }
   });
