@@ -14,7 +14,12 @@ import { StoreLocation } from "@/components/home/store-location";
 import { ReviewsCarousel } from "@/components/home/reviews-carousel";
 import { FinalCta } from "@/components/home/final-cta";
 
-export const metadata = pageMetadata("Início", brand.description, "/");
+export const metadata = pageMetadata(
+  `${brand.name} — ${brand.slogan}`,
+  "iPhones novos e seminovos selecionados, produtos Apple, assistência técnica e atendimento personalizado em Porto Alegre.",
+  "/",
+  { absoluteTitle: true },
+);
 
 export default function HomePage() {
   return (
