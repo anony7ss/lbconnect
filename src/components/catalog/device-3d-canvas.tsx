@@ -451,7 +451,9 @@ function ColorableDeviceModel({ model3d, duoPose, colorId, colorHex, stateRef, o
       frame: [] as THREE.MeshStandardMaterial[],
       trim: [] as THREE.MeshStandardMaterial[],
     };
-    let atlasRef: { mat: THREE.MeshStandardMaterial; originalMap: THREE.Texture } | null = null;
+    const atlasBox: { current: { mat: THREE.MeshStandardMaterial; originalMap: THREE.Texture } | null } = {
+      current: null,
+    };
 
     clone.traverse((obj) => {
       if (!(obj as THREE.Mesh).isMesh) return;
@@ -541,8 +543,8 @@ function ColorableDeviceModel({ model3d, duoPose, colorId, colorHex, stateRef, o
           // Força sólido opaco com depthWrite para impedir qualquer vazamento das câmeras na tela
           m.transparent = false;
           m.depthWrite = true;
-          if (m.map && !atlasRef) {
-            atlasRef = { mat: m, originalMap: m.map };
+          if (m.map && !atlasBox.current) {
+            atlasBox.current = { mat: m, originalMap: m.map };
           }
         } else if (model3d === "iphone-15-pro") {
           if (IPHONE15_BACK.has(m.name)) {
@@ -643,7 +645,7 @@ function ColorableDeviceModel({ model3d, duoPose, colorId, colorHex, stateRef, o
       mesh.material = Array.isArray(mesh.material) ? nextMats : nextMats[0];
     });
 
-    return { clonedScene: clone, matGroups: groups, ip14Atlas: atlasRef };
+    return { clonedScene: clone, matGroups: groups, ip14Atlas: atlasBox.current };
   }, [scene, model3d]);
 
   // Normaliza escala e centraliza exatamente na origem local (imune à rotação do grupo pai)
