@@ -85,12 +85,16 @@ export function ThemeColor() {
     const applyColors = (topColor: string, bottomColor: string, pageBg: string) => {
       if (topColor !== lastTop) {
         lastTop = topColor;
-        if (!meta) {
+        const metas = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]');
+        if (metas.length === 0) {
           meta = document.createElement("meta");
           meta.name = "theme-color";
+          meta.setAttribute("content", topColor);
           document.head.appendChild(meta);
+        } else {
+          metas.forEach((m) => m.setAttribute("content", topColor));
+          meta = metas[0];
         }
-        meta.setAttribute("content", topColor);
         if (topEdgeRef.current) topEdgeRef.current.style.backgroundColor = topColor;
       }
 
@@ -114,8 +118,13 @@ export function ThemeColor() {
 
     const update = () => {
       rafId = 0;
-      const inRouteTransition = document.documentElement.dataset.routeTransition === "1";
-      const activeOverlay = inRouteTransition || menuOpenRef.current ? "#0A0A0A" : overlayThemeRef.current;
+      const ds = document.documentElement.dataset;
+      const forceBlack =
+        ds.routeTransition === "1" ||
+        ds.overlayBlack === "1" ||
+        ds.menuOpen === "1" ||
+        menuOpenRef.current;
+      const activeOverlay = forceBlack ? "#0A0A0A" : overlayThemeRef.current;
       if (activeOverlay) {
         applyColors(activeOverlay, activeOverlay, activeOverlay);
         return;

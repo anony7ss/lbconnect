@@ -92,6 +92,8 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
         busy.current = false;
         setTransitionLock(false);
         delete document.documentElement.dataset.routeTransition;
+        delete document.documentElement.dataset.overlayBlack;
+        veil.classList.remove("is-active");
         gsap.set(veil, { autoAlpha: 0, visibility: "hidden" });
         gsap.set(innerRef.current, { autoAlpha: 0, y: 10 });
         progressObj.current.v = 0;
@@ -117,12 +119,13 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
     )
       // 2. Após 100% cravado + respiro de 120ms, recolhe conteúdo central
       .to(innerRef.current, { autoAlpha: 0, y: -8, duration: 0.18, ease: "power2.in" }, holdEnd)
-      // 3. Libera cor do tema + dissolve o véu preto de forma uniforme revelando a nova página + navbar prontas
+      // 3. Dissolve o véu preto revelando a nova página e só libera Dynamic Island/safe-areas quando a nova página já domina
+      .to(veil, { autoAlpha: 0, duration: 0.3, ease: "power2.out" }, holdEnd + 0.16)
       .add(() => {
         delete document.documentElement.dataset.routeTransition;
+        delete document.documentElement.dataset.overlayBlack;
         window.dispatchEvent(new CustomEvent<string | null>("lb:overlay-theme", { detail: null }));
-      }, holdEnd + 0.16)
-      .to(veil, { autoAlpha: 0, duration: 0.32, ease: "power2.out" }, holdEnd + 0.16);
+      }, holdEnd + 0.34);
   }, [renderProgress, setTransitionLock]);
 
   useEffect(() => {
@@ -149,6 +152,7 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
       window.clearTimeout(revealDelay.current);
       setTransitionLock(false);
       delete document.documentElement.dataset.routeTransition;
+      delete document.documentElement.dataset.overlayBlack;
     };
   }, [setTransitionLock]);
 
@@ -157,16 +161,26 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
       if (busy.current) return;
       const [rawPath, hash] = href.split("#");
       const targetPath = (rawPath || "/").split("?")[0] || "/";
+      const fromMenu = document.documentElement.dataset.menuOpen === "1";
 
       if (targetPath === pathname && !href.includes("?")) {
-        if (hash) scrollToId(hash);
-        else scrollToTop();
+        if (fromMenu) {
+          window.dispatchEvent(new Event("lb:close-menu"));
+        }
+        if (hash) {
+          window.setTimeout(() => scrollToId(hash), fromMenu ? 140 : 0);
+        } else {
+          scrollToTop();
+        }
         return;
       }
 
       const veil = veilRef.current;
       // Página /bio abre e navega instantaneamente sem tela preta de loading
       if (!enabled || !veil || targetPath === "/bio" || pathname === "/bio") {
+        if (fromMenu) {
+          window.dispatchEvent(new Event("lb:close-menu-silent"));
+        }
         router.push(href);
         return;
       }
@@ -175,26 +189,37 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
       pending.current = href;
       setTransitionLock(true);
       document.documentElement.dataset.routeTransition = "1";
+      document.documentElement.dataset.overlayBlack = "1";
+      veil.classList.add("is-active");
       setDestLabel(routeLabel(href));
       router.prefetch(href);
 
+      // Mantém Dynamic Island, fundo e bordas superior/inferior 100% pretos (#0A0A0A) imediatamente
+      window.dispatchEvent(new CustomEvent<string | null>("lb:overlay-theme", { detail: "#0A0A0A" }));
+
       activeTl.current?.kill();
       gsap.killTweensOf([veil, innerRef.current]);
-      gsap.set(veil, { visibility: "visible", autoAlpha: 0 });
+      // Se veio do menu preto, assume opacidade 1 instantaneamente (passagem preto -> preto sem flash branco!)
+      gsap.set(veil, { visibility: "visible", autoAlpha: fromMenu ? 1 : 0 });
       gsap.set(innerRef.current, { autoAlpha: 0, y: 12 });
       progressObj.current.v = 0;
       renderProgress(0);
 
-      // Mantém Dynamic Island, fundo e safe-areas 100% pretos (#0A0A0A) durante toda a transição
-      window.dispatchEvent(new CustomEvent<string | null>("lb:overlay-theme", { detail: "#0A0A0A" }));
+      if (fromMenu) {
+        window.dispatchEvent(new Event("lb:close-menu-silent"));
+      }
 
       const enterTl = gsap.timeline();
       activeTl.current = enterTl;
 
+      const pushAt = fromMenu ? 0.14 : 0.24;
+
+      if (!fromMenu) {
+        enterTl.to(veil, { autoAlpha: 1, duration: 0.22, ease: "power2.out" }, 0);
+      }
+
       enterTl
-        // Fecha instantaneamente em véu preto limpo (sem metade branca / metade preta)
-        .to(veil, { autoAlpha: 1, duration: 0.24, ease: "power2.out" }, 0)
-        .to(innerRef.current, { autoAlpha: 1, y: 0, duration: 0.24, ease: "lbEase" }, 0.1)
+        .to(innerRef.current, { autoAlpha: 1, y: 0, duration: 0.24, ease: "lbEase" }, fromMenu ? 0.02 : 0.08)
         .to(
           progressObj.current,
           {
@@ -203,12 +228,12 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
             ease: "power2.out",
             onUpdate: () => renderProgress(progressObj.current.v),
           },
-          0.12,
+          fromMenu ? 0.04 : 0.1,
         )
         // Troca a rota somente com a tela 100% coberta em preto sólido
         .add(() => {
           router.push(href);
-        }, 0.26)
+        }, pushAt)
         // Se a rota demorar, avança suavemente até 92% sem jamais congelar nem extrapolar
         .to(
           progressObj.current,
@@ -218,7 +243,7 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
             ease: "power1.out",
             onUpdate: () => renderProgress(progressObj.current.v),
           },
-          0.46,
+          pushAt + 0.22,
         );
 
       safety.current = window.setTimeout(() => {

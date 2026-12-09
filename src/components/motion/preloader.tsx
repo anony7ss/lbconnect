@@ -44,7 +44,8 @@ export function Preloader() {
     if (!root) return;
 
     lockScroll(true);
-    // Sincroniza Dynamic Island e safe-areas com o fundo preto do Preloader desde o 1º frame
+    // Sincroniza Dynamic Island, fundo e safe-areas com o preto sólido do Preloader desde o 1º frame
+    document.documentElement.dataset.overlayBlack = "1";
     window.dispatchEvent(new CustomEvent<string | null>("lb:overlay-theme", { detail: "#0A0A0A" }));
     const counter = { value: 0 };
     const isHome = window.location.pathname === "/";
@@ -53,6 +54,7 @@ export function Preloader() {
       onComplete: () => {
         window.__lbPreloaderDone = true;
         lockScroll(false);
+        delete document.documentElement.dataset.overlayBlack;
         window.dispatchEvent(new CustomEvent<string | null>("lb:overlay-theme", { detail: null }));
         window.dispatchEvent(new Event("lb:preloader-done"));
         setDone(true);
@@ -101,12 +103,13 @@ export function Preloader() {
       )
       // 3. Barra inferior só sai após cravar 100% com respiro visual limpo
       .to(footerBarRef.current, { autoAlpha: 0, y: 18, duration: 0.26, ease: "power2.in" }, 1.28)
-      // Portas pretas se abrem revelando a Home branca e liberam a Dynamic Island no mesmo instante
-      .add(() => {
-        window.dispatchEvent(new CustomEvent<string | null>("lb:overlay-theme", { detail: null }));
-      }, 1.32)
       .to(topDoorRef.current, { yPercent: -102, duration: 0.68, ease: "lbCurtain" }, 1.3)
-      .to(botDoorRef.current, { yPercent: 102, duration: 0.68, ease: "lbCurtain" }, 1.3);
+      .to(botDoorRef.current, { yPercent: 102, duration: 0.68, ease: "lbCurtain" }, 1.3)
+      // Libera Dynamic Island e bordas apenas quando as portas pretas já abriram revelando a Home branca
+      .add(() => {
+        delete document.documentElement.dataset.overlayBlack;
+        window.dispatchEvent(new CustomEvent<string | null>("lb:overlay-theme", { detail: null }));
+      }, 1.62);
 
     if (isHome) {
       // Micro-alinhamento exato (sem pulo!) até a coordenada exata do palco 3D na Home
@@ -143,6 +146,8 @@ export function Preloader() {
         tl.kill();
         window.__lbPreloaderDone = true;
         lockScroll(false);
+        delete document.documentElement.dataset.overlayBlack;
+        window.dispatchEvent(new CustomEvent<string | null>("lb:overlay-theme", { detail: null }));
         window.dispatchEvent(new Event("lb:preloader-done"));
         setDone(true);
       }
@@ -152,6 +157,7 @@ export function Preloader() {
       window.clearTimeout(safety);
       tl.kill();
       lockScroll(false);
+      delete document.documentElement.dataset.overlayBlack;
     };
   }, [isBioRoute]);
 

@@ -443,16 +443,14 @@ function ColorableDeviceModel({ model3d, duoPose, colorId, colorHex, stateRef, o
   const notified = useRef(false);
   const ip14TexCacheRef = useRef<Map<string, THREE.CanvasTexture>>(new Map());
 
-  const { clonedScene, matGroups, ip14Atlas } = useMemo(() => {
+  const { clonedScene, matGroups } = useMemo(() => {
     const clone = scene.clone(true);
     const groups = {
       back: [] as THREE.MeshStandardMaterial[],
       bump: [] as THREE.MeshStandardMaterial[],
       frame: [] as THREE.MeshStandardMaterial[],
       trim: [] as THREE.MeshStandardMaterial[],
-    };
-    const atlasBox: { current: { mat: THREE.MeshStandardMaterial; originalMap: THREE.Texture } | null } = {
-      current: null,
+      atlas: [] as THREE.MeshStandardMaterial[],
     };
 
     clone.traverse((obj) => {
@@ -543,8 +541,9 @@ function ColorableDeviceModel({ model3d, duoPose, colorId, colorHex, stateRef, o
           // Força sólido opaco com depthWrite para impedir qualquer vazamento das câmeras na tela
           m.transparent = false;
           m.depthWrite = true;
-          if (m.map && !atlasBox.current) {
-            atlasBox.current = { mat: m, originalMap: m.map };
+          if (m.map) {
+            m.userData.originalMap = m.map;
+            groups.atlas.push(m);
           }
         } else if (model3d === "iphone-15-pro") {
           if (IPHONE15_BACK.has(m.name)) {
@@ -645,7 +644,7 @@ function ColorableDeviceModel({ model3d, duoPose, colorId, colorHex, stateRef, o
       mesh.material = Array.isArray(mesh.material) ? nextMats : nextMats[0];
     });
 
-    return { clonedScene: clone, matGroups: groups, ip14Atlas: atlasBox.current };
+    return { clonedScene: clone, matGroups: groups };
   }, [scene, model3d]);
 
   // Normaliza escala e centraliza exatamente na origem local (imune à rotação do grupo pai)
@@ -696,26 +695,30 @@ function ColorableDeviceModel({ model3d, duoPose, colorId, colorHex, stateRef, o
 
   // Troca de cor via CanvasTexture isolada no atlas do iPhone 14 Pro (mantém tela/lentes 100% preservadas)
   useEffect(() => {
-    if (model3d !== "iphone-14-pro" || !ip14Atlas) return;
-    if (colorId === "preto-espacial") {
-      ip14Atlas.mat.map = ip14Atlas.originalMap;
-      ip14Atlas.mat.needsUpdate = true;
-      return;
-    }
+    if (model3d !== "iphone-14-pro" || matGroups.atlas.length === 0) return;
     const cache = ip14TexCacheRef.current;
-    let tinted = cache.get(colorId);
-    if (!tinted) {
-      const built = buildIPhone14TintedTexture(ip14Atlas.originalMap, palette);
-      if (built) {
-        cache.set(colorId, built);
-        tinted = built;
+    matGroups.atlas.forEach((mat) => {
+      const originalMap = mat.userData.originalMap as THREE.Texture | undefined;
+      if (!originalMap) return;
+      if (colorId === "preto-espacial") {
+        mat.map = originalMap;
+        mat.needsUpdate = true;
+        return;
       }
-    }
-    if (tinted) {
-      ip14Atlas.mat.map = tinted;
-      ip14Atlas.mat.needsUpdate = true;
-    }
-  }, [model3d, ip14Atlas, colorId, palette]);
+      let tinted = cache.get(colorId);
+      if (!tinted) {
+        const built = buildIPhone14TintedTexture(originalMap, palette);
+        if (built) {
+          cache.set(colorId, built);
+          tinted = built;
+        }
+      }
+      if (tinted) {
+        mat.map = tinted;
+        mat.needsUpdate = true;
+      }
+    });
+  }, [model3d, matGroups, colorId, palette]);
 
   // Aplica a cor inicial imediatamente no 1º frame sem flash
   useEffect(() => {

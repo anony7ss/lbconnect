@@ -16,20 +16,34 @@ export function Navbar() {
   const [tone, setTone] = useState<"light" | "dark">("dark");
   const [compact, setCompact] = useState(false);
   const [hidden, setHidden] = useState(false);
-  const [openAtPath, setOpenAtPath] = useState<string | null>(null);
-  const open = openAtPath === pathname;
-  const setOpen = (next: boolean | ((prev: boolean) => boolean)) => {
-    setOpenAtPath((curr) => {
-      const was = curr === pathname;
-      const target = typeof next === "function" ? next(was) : next;
-      return target ? pathname : null;
-    });
-  };
+  const [open, setOpen] = useState(false);
+
   const menuRef = useRef<HTMLDivElement>(null);
   const tlRef = useRef<gsap.core.Timeline | null>(null);
   const wasOpen = useRef(false);
+  const silentCloseRef = useRef(false);
 
   const isCatalogRoute = pathname.startsWith("/catalogo");
+
+  // Escuta comandos de fechamento do TransitionProvider (suave ou silencioso sob o véu preto)
+  useEffect(() => {
+    const onClose = () => {
+      silentCloseRef.current = false;
+      setOpen(false);
+    };
+    const onCloseSilent = () => {
+      silentCloseRef.current = true;
+      setOpen(false);
+    };
+    window.addEventListener("lb:close-menu", onClose);
+    window.addEventListener("lb:close-menu-silent", onCloseSilent);
+    window.addEventListener("popstate", onCloseSilent);
+    return () => {
+      window.removeEventListener("lb:close-menu", onClose);
+      window.removeEventListener("lb:close-menu-silent", onCloseSilent);
+      window.removeEventListener("popstate", onCloseSilent);
+    };
+  }, []);
 
   useEffect(() => {
     let regions: Region[] = [];
@@ -52,6 +66,8 @@ export function Navbar() {
 
     const update = () => {
       raf = 0;
+      // Nunca altera estado visual da navbar enquanto o menu fullscreen estiver aberto
+      if (wasOpen.current) return;
       if (regions.length === 0) cache();
       const y = Math.max(0, Math.min(window.scrollY, maxScroll || window.scrollY));
       setCompact(y > 60);
@@ -105,66 +121,106 @@ export function Navbar() {
     };
   }, [pathname]);
 
+  // Motor de abertura/fechamento 100% GPU (opacity + translate3d, zero clip-path, zero inline style conflitando com React)
   useEffect(() => {
     const el = menuRef.current;
+    const root = document.documentElement;
+
     if (wasOpen.current !== open) {
       wasOpen.current = open;
+      if (open) {
+        root.dataset.menuOpen = "1";
+      } else {
+        delete root.dataset.menuOpen;
+      }
       lockScroll(open);
       window.dispatchEvent(new CustomEvent<boolean>("lb:menu-toggle", { detail: open }));
     }
+
     if (!el) return;
+
     tlRef.current?.kill();
+    const linkTexts = el.querySelectorAll<HTMLElement>(".menu-link-text");
+    const footItems = el.querySelectorAll<HTMLElement>(".menu-foot > *");
+    gsap.killTweensOf([el, linkTexts, footItems]);
 
     if (!motionEnabled()) {
-      el.style.visibility = open ? "visible" : "hidden";
-      el.style.clipPath = "none";
+      gsap.set(el, {
+        visibility: open ? "visible" : "hidden",
+        autoAlpha: open ? 1 : 0,
+        y: 0,
+        scale: 1,
+      });
+      gsap.set(linkTexts, { y: 0, autoAlpha: 1 });
+      gsap.set(footItems, { y: 0, autoAlpha: 1 });
+      silentCloseRef.current = false;
       return;
     }
 
     if (open) {
+      silentCloseRef.current = false;
+      el.scrollTop = 0;
       tlRef.current = gsap
         .timeline()
-        .set(el, { visibility: "visible", willChange: "clip-path" })
+        .set(el, { visibility: "visible", willChange: "transform, opacity" })
         .fromTo(
           el,
-          { clipPath: "inset(0% 0% 100% 0%)" },
-          { clipPath: "inset(0% 0% 0% 0%)", duration: 0.68, ease: "lbCurtain" },
+          { autoAlpha: 0, y: -12 },
+          { autoAlpha: 1, y: 0, duration: 0.34, ease: "power3.out" },
+          0,
         )
         .fromTo(
-          el.querySelectorAll(".menu-link-text"),
-          { yPercent: 110 },
-          { yPercent: 0, stagger: 0.05, duration: 0.68, ease: "lbEase" },
-          "-=0.36",
+          linkTexts,
+          { y: 24, autoAlpha: 0 },
+          { y: 0, autoAlpha: 1, stagger: 0.036, duration: 0.42, ease: "lbEase" },
+          0.06,
         )
         .fromTo(
-          el.querySelectorAll(".menu-foot > *"),
-          { autoAlpha: 0, y: 12 },
-          { autoAlpha: 1, y: 0, stagger: 0.05, duration: 0.42, ease: "lbEase" },
-          "-=0.42",
+          footItems,
+          { y: 12, autoAlpha: 0 },
+          { y: 0, autoAlpha: 1, stagger: 0.04, duration: 0.36, ease: "lbEase" },
+          0.16,
         )
         .set(el, { willChange: "auto" });
-    } else if (el.style.visibility === "visible") {
+    } else {
       if (document.activeElement instanceof HTMLElement && el.contains(document.activeElement)) {
         document.activeElement.blur();
       }
-      tlRef.current = gsap
-        .timeline()
-        .set(el, { willChange: "clip-path" })
-        .to(el, { clipPath: "inset(0% 0% 100% 0%)", duration: 0.46, ease: "lbCurtain" })
-        .set(el, { visibility: "hidden", willChange: "auto" });
+      const snapSilent = silentCloseRef.current || root.dataset.routeTransition === "1";
+      silentCloseRef.current = false;
+
+      if (snapSilent) {
+        gsap.set(el, { autoAlpha: 0, visibility: "hidden", y: 0, willChange: "auto" });
+        gsap.set(linkTexts, { y: 0, autoAlpha: 1 });
+        gsap.set(footItems, { y: 0, autoAlpha: 1 });
+      } else if (getComputedStyle(el).visibility === "visible") {
+        tlRef.current = gsap
+          .timeline()
+          .set(el, { willChange: "transform, opacity" })
+          .to(el, { autoAlpha: 0, y: -10, duration: 0.24, ease: "power2.inOut" }, 0)
+          .set(el, { visibility: "hidden", y: 0, willChange: "auto" });
+      } else {
+        gsap.set(el, { autoAlpha: 0, visibility: "hidden", y: 0, willChange: "auto" });
+      }
     }
   }, [open]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpenAtPath(null);
+      if (e.key === "Escape") {
+        silentCloseRef.current = false;
+        setOpen(false);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
+      tlRef.current?.kill();
       if (wasOpen.current) {
         wasOpen.current = false;
+        delete document.documentElement.dataset.menuOpen;
         lockScroll(false);
+        window.dispatchEvent(new CustomEvent<boolean>("lb:menu-toggle", { detail: false }));
       }
     };
   }, []);
@@ -185,7 +241,6 @@ export function Navbar() {
             href="/"
             className="nav-logo"
             aria-label={`${brand.name} — página inicial`}
-            onClick={() => setOpen(false)}
           >
             <BrandLogo tone={resolvedTone} variant="horizontal" />
           </TransitionLink>
@@ -227,7 +282,6 @@ export function Navbar() {
                 href="/catalogo"
                 className={ctaClass}
                 aria-label="Explorar catálogo de iPhones"
-                onClick={() => setOpen(false)}
               >
                 <span>Catálogo</span>
               </TransitionLink>
@@ -239,7 +293,10 @@ export function Navbar() {
               aria-expanded={open}
               aria-controls="site-menu"
               aria-label={open ? "Fechar menu de navegação" : "Abrir menu de navegação"}
-              onClick={() => setOpen((v) => !v)}
+              onClick={() => {
+                silentCloseRef.current = false;
+                setOpen((v) => !v);
+              }}
             >
               <span className="nav-burger-label">{open ? "Fechar" : "Menu"}</span>
               <span className={`burger${open ? " is-open" : ""}`} aria-hidden="true">
@@ -254,8 +311,7 @@ export function Navbar() {
       <div
         ref={menuRef}
         id="site-menu"
-        className="site-menu"
-        style={{ visibility: "hidden" }}
+        className={`site-menu${open ? " is-open" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-label="Menu de navegação"
@@ -273,8 +329,8 @@ export function Navbar() {
                   href={item.href}
                   className="menu-link"
                   aria-current={active ? "page" : undefined}
-                  onClick={() => setOpen(false)}
                 >
+                  {active && <span className="menu-link-dot" aria-hidden="true" />}
                   <span className="menu-link-mask">
                     <span className="menu-link-text">{item.label}</span>
                   </span>
@@ -295,6 +351,7 @@ export function Navbar() {
                 type="button"
                 className="btn btn-light"
                 onClick={() => {
+                  silentCloseRef.current = false;
                   setOpen(false);
                   openInquiry({
                     title: "Falar com a LB CONNECT",

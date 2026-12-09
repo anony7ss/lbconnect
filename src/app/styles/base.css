@@ -68,16 +68,34 @@ html[data-scroll-lock="1"] body {
   }
   .safe-area-edge-top {
     top: 0;
-    height: max(11px, env(safe-area-inset-top, 0px));
-    z-index: 65;
+    height: max(14px, env(safe-area-inset-top, 0px));
+    z-index: 600;
     background: var(--bg-white);
   }
   .safe-area-edge-bottom {
     bottom: 0;
-    height: max(11px, env(safe-area-inset-bottom, 0px));
-    z-index: 44;
+    height: max(14px, env(safe-area-inset-bottom, 0px));
+    z-index: 600;
     background: var(--bg-black);
   }
+}
+
+/* Mantém Dynamic Island, barra inferior e viewport 100% pretos em transições, preloader e menu */
+html[data-route-transition="1"],
+html[data-route-transition="1"] body,
+html[data-overlay-black="1"],
+html[data-overlay-black="1"] body,
+html[data-menu-open="1"],
+html[data-menu-open="1"] body {
+  background-color: #0a0a0a !important;
+}
+html[data-route-transition="1"] .safe-area-edge-top,
+html[data-route-transition="1"] .safe-area-edge-bottom,
+html[data-overlay-black="1"] .safe-area-edge-top,
+html[data-overlay-black="1"] .safe-area-edge-bottom,
+html[data-menu-open="1"] .safe-area-edge-top,
+html[data-menu-open="1"] .safe-area-edge-bottom {
+  background-color: #0a0a0a !important;
 }
 
 ::selection {

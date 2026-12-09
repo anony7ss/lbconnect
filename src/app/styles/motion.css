@@ -32,7 +32,8 @@
    ========================================================================== */
 .preloader {
   position: fixed;
-  inset: 0;
+  inset: -60px;
+  padding: 60px;
   z-index: 200;
   color: var(--ink-light);
   display: grid;
@@ -164,17 +165,20 @@ html[data-route-transition="1"] .traveler-layer {
 }
 .route-veil {
   position: fixed;
-  inset: -24px;
+  inset: -80px;
   z-index: 500;
   visibility: hidden;
   opacity: 0;
   display: grid;
   place-items: center;
-  padding: calc(var(--pad-x) + 24px);
+  padding: calc(var(--pad-x) + 80px);
   background: #0a0a0a;
   color: var(--ink-light);
-  pointer-events: all;
+  pointer-events: none;
   will-change: opacity;
+}
+.route-veil.is-active {
+  pointer-events: all;
 }
 .route-veil-inner {
   width: min(320px, 100%);
