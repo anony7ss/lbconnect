@@ -1,0 +1,410 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg-white);
+  color: var(--ink);
+  font-family: var(--font-body), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+  scroll-padding-top: 88px;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg-white);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.55;
+  letter-spacing: -0.01em;
+  overflow-x: clip;
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-track {
+  background: var(--sb-track, var(--bg-white));
+}
+::-webkit-scrollbar-thumb {
+  background: var(--sb-thumb, rgba(10, 10, 10, 0.24));
+  border-radius: 999px;
+  border: 2.5px solid var(--sb-track, var(--bg-white));
+  min-height: 48px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--brand-blue);
+}
+
+.safe-area-edge {
+  display: none;
+}
+@supports (-webkit-touch-callout: none) {
+  .safe-area-edge {
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    width: 100%;
+    pointer-events: none;
+  }
+  .safe-area-edge-top {
+    top: 0;
+    height: max(11px, env(safe-area-inset-top, 0px));
+    z-index: 65;
+    background: var(--bg-white);
+  }
+  .safe-area-edge-bottom {
+    bottom: 0;
+    height: max(11px, env(safe-area-inset-bottom, 0px));
+    z-index: 44;
+    background: var(--bg-black);
+  }
+}
+
+::selection {
+  background: var(--ink);
+  color: var(--ink-light);
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+a,
+button,
+label,
+select,
+summary {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+figure,
+dl,
+dd {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+main {
+  outline: none;
+  overflow-x: clip;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 4px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 16px;
+  z-index: 250;
+  padding: 10px 18px;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--ink-light);
+  font-size: 0.85rem;
+  font-weight: 600;
+  transform: translateY(-160%);
+  transition: transform 0.25s var(--ease-lb);
+}
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+.container {
+  width: 100%;
+  max-width: calc(var(--container-max) + 2 * var(--pad-x));
+  margin-inline: auto;
+  padding-inline: var(--pad-x);
+}
+
+.sec {
+  position: relative;
+  padding-block: var(--sec-y);
+  contain: layout style;
+}
+
+.sec-white {
+  background: var(--bg-white);
+  color: var(--ink);
+}
+
+.sec-soft {
+  background: var(--bg-soft);
+  color: var(--ink);
+}
+
+.sec-black {
+  background: var(--bg-black);
+  color: var(--ink-light);
+}
+
+/* Tipografia Display (Chango — mesma do projeto Brasa) */
+.sec-title,
+.page-title {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 400;
+  letter-spacing: -0.055em;
+  line-height: 1.02;
+  font-size: clamp(2rem, 4.4vw, 4.1rem);
+}
+
+.page-title {
+  font-size: clamp(2.4rem, 5.8vw, 5.2rem);
+  line-height: 0.98;
+}
+
+.sec-title em,
+.page-title em,
+.foot-title em {
+  font-style: normal;
+  color: var(--brand-blue-action);
+}
+
+.sec-black .sec-title em,
+.foot .foot-title em {
+  color: var(--brand-blue-on-dark);
+}
+
+/* Botões Ultra-Clean P&B (formato pill chunky em Chango estilo Brasa) */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  min-height: 52px;
+  padding: 12px 28px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display), sans-serif;
+  font-size: 0.78rem;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  line-height: 1.1;
+  white-space: nowrap;
+  border: 2px solid transparent;
+  box-shadow: 0 6px 18px rgba(10, 10, 10, 0.08);
+  transition:
+    transform 0.25s var(--ease-lb),
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease,
+    box-shadow 0.25s var(--ease-lb);
+}
+
+.btn:hover {
+  transform: translateY(-3px) rotate(-0.8deg);
+  box-shadow: 0 10px 24px rgba(10, 10, 10, 0.14);
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.btn:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.btn svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  transition: transform 0.25s var(--ease-lb);
+}
+.btn:hover svg.arrow-move {
+  transform: translateX(4px);
+}
+
+/* Botão primário em fundo branco = Preto sólido; hover = Azul verificado da marca */
+.btn-dark {
+  background: var(--ink);
+  color: var(--ink-light);
+  border-color: var(--ink);
+}
+.btn-dark:hover {
+  background: var(--brand-blue-action);
+  border-color: var(--brand-blue-action);
+}
+
+/* Botão primário de destaque azul (uso pontual em conversão) */
+.btn-primary {
+  background: var(--brand-blue-action);
+  color: #ffffff;
+  border-color: var(--brand-blue-action);
+}
+.btn-primary:hover {
+  background: var(--brand-blue-hover);
+  border-color: var(--brand-blue-hover);
+}
+
+/* Botão claro sobre fundo preto */
+.btn-light {
+  background: var(--bg-white);
+  color: var(--ink);
+  border-color: var(--bg-white);
+}
+.btn-light:hover {
+  background: var(--bg-soft);
+  border-color: var(--bg-soft);
+}
+
+.btn-ghost-dark {
+  background: var(--bg-white);
+  color: var(--ink);
+  border-color: rgba(10, 10, 10, 0.16);
+}
+.btn-ghost-dark:hover {
+  background: var(--bg-soft);
+  border-color: var(--ink);
+}
+
+.btn-ghost-light {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink-light);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+.btn-ghost-light:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: var(--ink-light);
+}
+
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  padding: 6px 7px 6px 22px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid rgba(10, 10, 10, 0.16);
+  background: var(--bg-white);
+  color: var(--ink);
+  font-family: var(--font-display), sans-serif;
+  font-size: 0.74rem;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  line-height: 1;
+  box-shadow: 0 6px 18px rgba(10, 10, 10, 0.06);
+  transition:
+    transform 0.26s var(--ease-lb),
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease,
+    box-shadow 0.26s var(--ease-lb);
+}
+.text-link svg {
+  width: 34px;
+  height: 34px;
+  padding: 9px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--ink-light);
+  flex: none;
+  transition: transform 0.28s var(--ease-lb), background-color 0.22s ease, color 0.22s ease;
+}
+.text-link:hover {
+  transform: translateY(-3px);
+  border-color: var(--ink);
+  box-shadow: 0 12px 26px rgba(10, 10, 10, 0.12);
+}
+.text-link:hover svg {
+  background: var(--brand-blue-action);
+  color: #ffffff;
+  transform: translateX(2px) scale(1.06);
+}
+.text-link-light {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink-light);
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+.text-link-light svg {
+  background: var(--bg-white);
+  color: var(--ink);
+}
+.text-link-light:hover {
+  border-color: var(--ink-light);
+  background: rgba(255, 255, 255, 0.14);
+}
+.text-link-light:hover svg {
+  background: var(--brand-blue-on-dark);
+  color: var(--ink);
+}
+
+.icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.icon-sm {
+  width: 15px;
+  height: 15px;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+.lenis [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}

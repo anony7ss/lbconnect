@@ -1,0 +1,36 @@
+:root {
+  /* Paleta Ultra-Clean Preto & Branco + Azul Verificado da Logo */
+  --bg-white: #ffffff;
+  --bg-soft: #eaecef;
+  --bg-black: #0a0a0a;
+  --bg-black-soft: #141416;
+
+  /* Tintas e Divisores */
+  --ink: #0a0a0a;
+  --ink-muted: #5a5a62;
+  --ink-subtle: #5f5f68;
+  --ink-light: #ffffff;
+  --ink-light-muted: #a1a1aa;
+  --line-dark: rgba(10, 10, 10, 0.1);
+  --line-light: rgba(255, 255, 255, 0.14);
+
+  /* Azul Verificado LB CONNECT (#0A83CD — uso cirúrgico) */
+  --brand-blue: #0a83cd;
+  --brand-blue-action: #0870b2;
+  --brand-blue-hover: #065c94;
+  --brand-blue-on-dark: #38a8f5;
+  --brand-blue-tint: rgba(10, 131, 205, 0.08);
+
+  /* Layout & Geometria */
+  --container-max: 1380px;
+  --pad-x: clamp(20px, 4.5vw, 72px);
+  --sec-y: clamp(88px, 9.5vw, 148px);
+  --radius-none: 0px;
+  --radius-sm: 6px;
+  --radius-md: 14px;
+  --radius-pill: 999px;
+
+  /* Curvas */
+  --ease-lb: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-curtain: cubic-bezier(0.76, 0, 0.24, 1);
+}

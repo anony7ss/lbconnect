@@ -1,0 +1,348 @@
+/* Máscaras SplitText com folga para acentos e descendentes (Chango + Bricolage) */
+.split-line {
+  padding-bottom: 0.24em;
+  margin-bottom: -0.24em;
+  padding-top: 0.1em;
+  margin-top: -0.1em;
+}
+
+/* ==========================================================================
+   Preloader Ultra-Clean (iPhone Tamanho Real Frente -> Costas + Barra Embaixo)
+   ========================================================================== */
+.preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  color: var(--ink-light);
+  display: grid;
+  place-items: center;
+  pointer-events: all;
+  overflow: hidden;
+}
+.preloader-door {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 52%;
+  background: var(--bg-black);
+  will-change: transform;
+}
+.preloader-door-top {
+  top: 0;
+}
+.preloader-door-bot {
+  bottom: 0;
+}
+.preloader-phone-stage {
+  position: relative;
+  z-index: 3;
+  width: min(460px, 56vw, 60vh);
+  height: min(560px, 68vh);
+  perspective: 1400px;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 30px 48px rgba(0, 0, 0, 0.42));
+}
+.preloader-flip {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.preloader-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.preloader-face img {
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+}
+.preloader-face-back {
+  transform: rotateY(180deg);
+}
+.preloader-bottom {
+  position: fixed;
+  left: 50%;
+  bottom: clamp(26px, 5vh, 46px);
+  transform: translateX(-50%);
+  z-index: 4;
+  width: min(380px, calc(100vw - 44px));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  will-change: transform, opacity;
+}
+.preloader-bottom-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.preloader-bottom-brand {
+  font-family: var(--font-display), sans-serif;
+  font-size: 0.8rem;
+  letter-spacing: -0.03em;
+  color: var(--ink-light);
+}
+.preloader-bottom-pct {
+  font-family: var(--font-display), sans-serif;
+  font-size: 0.85rem;
+  color: var(--brand-blue-on-dark);
+}
+.preloader-bar {
+  display: block;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+.preloader-bar-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--brand-blue) 0%, var(--brand-blue-on-dark) 60%, #ffffff 100%);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+@media (max-width: 1023px) {
+  .preloader-phone-stage {
+    width: min(300px, 70vw);
+    height: min(365px, 46svh);
+  }
+}
+
+/* ==========================================================================
+   Cortina Vertical de Transição entre Páginas (Limpa + Destino + Barra Viva)
+   ========================================================================== */
+.route-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+  visibility: hidden;
+  display: grid;
+  place-items: center;
+  padding: var(--pad-x);
+  background: var(--bg-black);
+  color: var(--ink-light);
+  pointer-events: none;
+  will-change: transform;
+}
+.route-veil-inner {
+  width: min(320px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+  will-change: transform, opacity;
+}
+.route-veil-mark {
+  position: relative;
+  width: 34px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+}
+.route-veil-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.route-veil-brand {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(1.35rem, 3vw, 2rem);
+  letter-spacing: -0.05em;
+  line-height: 1.05;
+  text-transform: uppercase;
+  color: var(--ink-light);
+}
+.route-veil-meter {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.route-veil-bar {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+.route-veil-bar-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--brand-blue) 0%, var(--brand-blue-on-dark) 60%, #ffffff 100%);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+.route-veil-pct {
+  font-family: var(--font-display), sans-serif;
+  font-size: 0.76rem;
+  color: var(--brand-blue-on-dark);
+  min-width: 36px;
+  text-align: right;
+}
+
+/* ==========================================================================
+   Cursor PC (Motor fluido estilo Brasa — 100% visível em branco e preto)
+   ========================================================================== */
+.lb-cursor {
+  display: none;
+}
+
+@media (pointer: fine) and (hover: hover) {
+  html.has-custom-cursor,
+  html.has-custom-cursor * {
+    cursor: none !important;
+  }
+  html.has-custom-cursor input,
+  html.has-custom-cursor textarea,
+  html.has-custom-cursor select {
+    cursor: text !important;
+  }
+
+  .lb-cursor {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: auto;
+    bottom: auto;
+    width: 0;
+    height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: visible;
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0;
+    will-change: transform, opacity;
+    transition: opacity 0.16s ease-out;
+  }
+
+  .lb-cursor:popover-open {
+    inset: auto;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: visible;
+  }
+
+  .lb-cursor.is-visible {
+    opacity: 1;
+  }
+
+  .lb-cursor.is-text {
+    opacity: 0;
+  }
+
+  .lb-cursor-dot {
+    display: block;
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    border-radius: 50%;
+    background: var(--ink);
+    border: 2px solid var(--bg-white);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+    transition:
+      width 0.22s var(--ease-lb),
+      height 0.22s var(--ease-lb),
+      margin 0.22s var(--ease-lb),
+      background-color 0.2s ease,
+      border-color 0.2s ease,
+      transform 0.2s var(--ease-lb);
+  }
+
+  .lb-cursor.is-on-dark .lb-cursor-dot {
+    background: var(--bg-white);
+    border-color: var(--ink);
+  }
+
+  .lb-cursor.is-hover .lb-cursor-dot {
+    width: 34px;
+    height: 34px;
+    margin: -17px 0 0 -17px;
+    background: rgba(10, 131, 205, 0.16);
+    border: 2px solid var(--brand-blue);
+    box-shadow: none;
+  }
+
+  .lb-cursor.is-down .lb-cursor-dot {
+    transform: scale(0.76);
+    background: var(--brand-blue);
+    border-color: var(--bg-white);
+  }
+}
+
+/* Toggle de preferência de movimento (Footer) */
+.motion-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-size: 0.8rem;
+  color: var(--ink-light-muted);
+  transition: color 0.2s ease;
+}
+.motion-toggle:hover {
+  color: var(--ink-light);
+}
+.motion-toggle-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+}
+.motion-toggle[aria-pressed="true"] .motion-toggle-dot {
+  background: var(--brand-blue-on-dark);
+  border-color: var(--brand-blue-on-dark);
+}
+
+/* Reduced Motion real */
+html[data-motion="reduce"] {
+  scroll-behavior: auto !important;
+}
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+html[data-motion="reduce"] .preloader,
+html[data-motion="reduce"] .route-veil,
+html[data-motion="reduce"] .lb-cursor {
+  display: none !important;
+}
+
+@media (hover: none) {
+  .btn:hover,
+  .btn:hover svg,
+  .text-link:hover,
+  .pcard:hover,
+  .pcard:hover .pcard-media img,
+  .uplate:hover,
+  .catalog-card:hover,
+  .catalog-card:hover .catalog-card-media img {
+    transform: none;
+  }
+}
