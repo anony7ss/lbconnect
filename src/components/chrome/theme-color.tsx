@@ -190,11 +190,13 @@ export function ThemeColor() {
 
     const onMenuToggle = (e: Event) => {
       menuOpenRef.current = Boolean((e as CustomEvent<boolean>).detail);
+      if (!menuOpenRef.current) refreshCache();
       update();
     };
 
     const onOverlayTheme = (e: Event) => {
       overlayThemeRef.current = (e as CustomEvent<string | null>).detail ?? null;
+      if (!overlayThemeRef.current) refreshCache();
       update();
     };
 

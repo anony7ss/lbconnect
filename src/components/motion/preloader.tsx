@@ -102,14 +102,14 @@ export function Preloader() {
         0.46,
       )
       // 3. Barra inferior só sai após cravar 100% com respiro visual limpo
-      .to(footerBarRef.current, { autoAlpha: 0, y: 18, duration: 0.26, ease: "power2.in" }, 1.28)
-      .to(topDoorRef.current, { yPercent: -102, duration: 0.68, ease: "lbCurtain" }, 1.3)
-      .to(botDoorRef.current, { yPercent: 102, duration: 0.68, ease: "lbCurtain" }, 1.3)
-      // Libera Dynamic Island e bordas apenas quando as portas pretas já abriram revelando a Home branca
+      .to(footerBarRef.current, { autoAlpha: 0, y: 18, duration: 0.24, ease: "power2.in" }, 1.28)
+      // Libera Dynamic Island assim que a porta superior começa a recolher (transição rápida no iOS)
       .add(() => {
         delete document.documentElement.dataset.overlayBlack;
         window.dispatchEvent(new CustomEvent<string | null>("lb:overlay-theme", { detail: null }));
-      }, 1.62);
+      }, 1.34)
+      .to(topDoorRef.current, { yPercent: -102, duration: 0.64, ease: "lbCurtain" }, 1.3)
+      .to(botDoorRef.current, { yPercent: 102, duration: 0.64, ease: "lbCurtain" }, 1.3);
 
     if (isHome) {
       // Micro-alinhamento exato (sem pulo!) até a coordenada exata do palco 3D na Home

@@ -68,13 +68,13 @@ html[data-scroll-lock="1"] body {
   }
   .safe-area-edge-top {
     top: 0;
-    height: max(14px, env(safe-area-inset-top, 0px));
+    height: max(12px, env(safe-area-inset-top, 0px));
     z-index: 600;
     background: var(--bg-white);
   }
   .safe-area-edge-bottom {
     bottom: 0;
-    height: max(14px, env(safe-area-inset-bottom, 0px));
+    height: 12px;
     z-index: 600;
     background: var(--bg-black);
   }

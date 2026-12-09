@@ -83,8 +83,8 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
     activeTl.current?.kill();
 
     const startVal = Math.max(0, Math.min(99, progressObj.current.v));
-    const fillDuration = Math.max(0.18, Math.min(0.32, ((100 - startVal) / 100) * 0.5));
-    const holdEnd = fillDuration + 0.12;
+    const fillDuration = Math.max(0.16, Math.min(0.28, ((100 - startVal) / 100) * 0.45));
+    const holdEnd = fillDuration + 0.08;
 
     const tl = gsap.timeline({
       onComplete: () => {
@@ -117,15 +117,15 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
       },
       0,
     )
-      // 2. Após 100% cravado + respiro de 120ms, recolhe conteúdo central
-      .to(innerRef.current, { autoAlpha: 0, y: -8, duration: 0.18, ease: "power2.in" }, holdEnd)
-      // 3. Dissolve o véu preto revelando a nova página e só libera Dynamic Island/safe-areas quando a nova página já domina
-      .to(veil, { autoAlpha: 0, duration: 0.3, ease: "power2.out" }, holdEnd + 0.16)
+      // 2. Após 100% cravado, recolhe conteúdo central rapidamente
+      .to(innerRef.current, { autoAlpha: 0, y: -8, duration: 0.14, ease: "power2.in" }, holdEnd)
+      // 3. Libera Dynamic Island/safe-areas sincronizado com o início da saída do véu (resposta imediata no iOS)
       .add(() => {
         delete document.documentElement.dataset.routeTransition;
         delete document.documentElement.dataset.overlayBlack;
         window.dispatchEvent(new CustomEvent<string | null>("lb:overlay-theme", { detail: null }));
-      }, holdEnd + 0.34);
+      }, holdEnd + 0.12)
+      .to(veil, { autoAlpha: 0, duration: 0.24, ease: "power2.out" }, holdEnd + 0.12);
   }, [renderProgress, setTransitionLock]);
 
   useEffect(() => {
