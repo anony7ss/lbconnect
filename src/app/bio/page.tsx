@@ -1,6 +1,14 @@
+import type { Viewport } from "next";
 import { brand } from "@/config/brand";
 import { pageMetadata } from "@/lib/metadata";
 import { BioHub } from "@/components/bio/bio-hub";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#FFFFFF",
+};
 
 export const metadata = pageMetadata(
   "Links Oficiais",

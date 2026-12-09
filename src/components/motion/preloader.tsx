@@ -24,8 +24,7 @@ export function Preloader() {
   const isBioRoute = pathname === "/bio";
   const [done, setDone] = useState(isBioRoute);
   const rootRef = useRef<HTMLDivElement>(null);
-  const topDoorRef = useRef<HTMLDivElement>(null);
-  const botDoorRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
   const phoneWrapRef = useRef<HTMLDivElement>(null);
   const flipRef = useRef<HTMLDivElement>(null);
   const footerBarRef = useRef<HTMLDivElement>(null);
@@ -61,11 +60,11 @@ export function Preloader() {
       },
     });
 
-    // 1. iPhone entra limpo de frente no tamanho real do Hero (zero anel/ruído em volta)
+      // 1. iPhone entra limpo de frente no tamanho real do Hero (zero anel/ruído em volta)
     tl.fromTo(
       phoneWrapRef.current,
-      { autoAlpha: 0, y: 24, scale: 0.94 },
-      { autoAlpha: 1, y: 0, scale: 1, duration: 0.52, ease: "lbEase" },
+      { autoAlpha: 0, y: 20, scale: 0.95 },
+      { autoAlpha: 1, y: 0, scale: 1, duration: 0.44, ease: "lbEase" },
       0,
     )
       // Barra de carregamento inferior corre 1:1 com o percentual de 00% -> 100% (sem extrapolação)
@@ -73,7 +72,7 @@ export function Preloader() {
         counter,
         {
           value: 100,
-          duration: 1.22,
+          duration: 1.12,
           ease: "power2.inOut",
           onUpdate: () => {
             const v = Math.max(0, Math.min(100, counter.value));
@@ -96,20 +95,18 @@ export function Preloader() {
         flipRef.current,
         {
           rotateY: 180,
-          duration: 0.84,
+          duration: 0.76,
           ease: "power3.inOut",
         },
-        0.46,
+        0.4,
       )
-      // 3. Barra inferior só sai após cravar 100% com respiro visual limpo
-      .to(footerBarRef.current, { autoAlpha: 0, y: 18, duration: 0.24, ease: "power2.in" }, 1.28)
-      // Libera Dynamic Island assim que a porta superior começa a recolher (transição rápida no iOS)
+      // 3. Barra inferior recolhe após 100% cravado e fundo preto dissolve de forma uniforme (rápido e sincronizado com a Dynamic Island)
+      .to(footerBarRef.current, { autoAlpha: 0, y: 14, duration: 0.18, ease: "power2.in" }, 1.16)
       .add(() => {
         delete document.documentElement.dataset.overlayBlack;
         window.dispatchEvent(new CustomEvent<string | null>("lb:overlay-theme", { detail: null }));
-      }, 1.34)
-      .to(topDoorRef.current, { yPercent: -102, duration: 0.64, ease: "lbCurtain" }, 1.3)
-      .to(botDoorRef.current, { yPercent: 102, duration: 0.64, ease: "lbCurtain" }, 1.3);
+      }, 1.22)
+      .to(backdropRef.current, { autoAlpha: 0, duration: 0.32, ease: "power2.out" }, 1.22);
 
     if (isHome) {
       // Micro-alinhamento exato (sem pulo!) até a coordenada exata do palco 3D na Home
@@ -130,15 +127,15 @@ export function Preloader() {
           x: dx,
           y: dy,
           scale: targetScale,
-          duration: 0.62,
+          duration: 0.48,
           ease: "lbEase",
         });
-      }, 1.3);
+      }, 1.22);
 
-      // Crossfade invisível exatamente quando o iPhone 3D real (já de costas!) assume aos ~2.0s
-      tl.to(phoneWrapRef.current, { autoAlpha: 0, duration: 0.34, ease: "power2.out" }, 1.94);
+      // Crossfade invisível exatamente quando o iPhone 3D real (já de costas!) assume
+      tl.to(phoneWrapRef.current, { autoAlpha: 0, duration: 0.28, ease: "power2.out" }, 1.72);
     } else {
-      tl.to(phoneWrapRef.current, { y: -36, autoAlpha: 0, duration: 0.36, ease: "power2.in" }, 1.26);
+      tl.to(phoneWrapRef.current, { y: -24, autoAlpha: 0, duration: 0.28, ease: "power2.in" }, 1.18);
     }
 
     const safety = window.setTimeout(() => {
@@ -165,8 +162,7 @@ export function Preloader() {
 
   return (
     <div ref={rootRef} className="preloader" aria-hidden="true">
-      <div ref={topDoorRef} className="preloader-door preloader-door-top" />
-      <div ref={botDoorRef} className="preloader-door preloader-door-bot" />
+      <div ref={backdropRef} className="preloader-backdrop" />
 
       <div ref={phoneWrapRef} className="preloader-phone-stage">
         <div ref={flipRef} className="preloader-flip">

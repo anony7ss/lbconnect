@@ -41,19 +41,11 @@
   pointer-events: all;
   overflow: hidden;
 }
-.preloader-door {
+.preloader-backdrop {
   position: absolute;
-  left: 0;
-  right: 0;
-  height: 52%;
+  inset: 0;
   background: var(--bg-black);
-  will-change: transform;
-}
-.preloader-door-top {
-  top: 0;
-}
-.preloader-door-bot {
-  bottom: 0;
+  will-change: opacity;
 }
 .preloader-phone-stage {
   position: relative;
