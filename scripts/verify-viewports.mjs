@@ -255,7 +255,11 @@ flowPage.on("request", (req) => {
   const url = req.url();
   const cur = flowPage.url();
   const allows3D =
-    cur.endsWith("/") || cur.includes("/catalogo/") || cur.includes("/assistencia") || cur.includes("/sobre");
+    cur.endsWith("/") ||
+    cur.includes("/catalogo/") ||
+    cur.includes("/assistencia") ||
+    cur.includes("/sobre") ||
+    cur.includes("/bio");
   if (!allows3D && (url.includes("three") || url.includes(".glb"))) {
     secondaryRequests.push({ page: cur, url });
   }
@@ -267,6 +271,7 @@ for (const route of [
   "/catalogo/iphone-15-pro-novo",
   "/assistencia",
   "/sobre",
+  "/bio",
   "/privacidade",
   "/termos",
   "/cookies",
@@ -289,18 +294,34 @@ await flowPage.getByRole("button", { name: "Seminovos" }).click();
 await flowPage.waitForTimeout(200);
 const seminovosText = await flowPage.locator(".catalog-count").textContent();
 
-// Testa visualizador 3D interativo + troca de cor ao vivo em /catalogo/iphone-15-pro-novo, /assistencia e /sobre (motion full)
+// Testa visualizador 3D interativo + troca de cor fiel em /catalogo/iphone-15-pro-novo, /catalogo/iphone-17-pro e /catalogo/iphone-duo
 const detailCtx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "no-preference" });
 const detailPage = await detailCtx.newPage();
 await detailPage.goto(`${base}/catalogo/iphone-15-pro-novo`, { waitUntil: "networkidle" });
-await detailPage.waitForTimeout(2400);
+await detailPage.waitForTimeout(2200);
 const detail3DReady = await detailPage.locator(".detail-3d-canvas-wrap.is-ready canvas").count().then((c) => c > 0);
+await detailPage.screenshot({ path: "docs/captures/detalhe-3d-titanio-preto.png" });
 await detailPage.getByRole("radio", { name: "Titânio Natural" }).click();
 await detailPage.waitForTimeout(700);
 await detailPage.screenshot({ path: "docs/captures/detalhe-3d-titanio-natural.png" });
-await detailPage.getByRole("radio", { name: "Titânio Azul" }).click();
+await detailPage.getByRole("radio", { name: "Titânio Branco" }).click();
 await detailPage.waitForTimeout(700);
-await detailPage.screenshot({ path: "docs/captures/detalhe-3d-titanio-azul.png" });
+await detailPage.screenshot({ path: "docs/captures/detalhe-3d-titanio-branco.png" });
+
+await detailPage.goto(`${base}/catalogo/iphone-17-pro`, { waitUntil: "networkidle" });
+await detailPage.waitForTimeout(1800);
+const iphone173DReady = await detailPage.locator(".detail-3d-canvas-wrap.is-ready canvas").count().then((c) => c > 0);
+await detailPage.getByRole("radio", { name: "Laranja-cósmico" }).click();
+await detailPage.waitForTimeout(700);
+await detailPage.screenshot({ path: "docs/captures/detalhe-3d-iphone-17-laranja.png" });
+
+await detailPage.goto(`${base}/catalogo/iphone-duo`, { waitUntil: "networkidle" });
+await detailPage.waitForTimeout(1800);
+const duoCatalog3DReady = await detailPage.locator(".detail-3d-canvas-wrap.is-ready canvas").count().then((c) => c > 0);
+await detailPage.screenshot({ path: "docs/captures/detalhe-3d-iphone-duo.png" });
+await detailPage.getByRole("button", { name: "Tela aberta" }).click();
+await detailPage.waitForTimeout(700);
+await detailPage.screenshot({ path: "docs/captures/detalhe-3d-iphone-duo-open.png" });
 
 await detailPage.goto(`${base}/assistencia`, { waitUntil: "networkidle" });
 await detailPage.waitForTimeout(1800);
@@ -314,14 +335,37 @@ await detailPage.screenshot({ path: "docs/captures/sobre-desktop-1440.png" });
 await detailPage.getByRole("button", { name: "Tela aberta" }).click();
 await detailPage.waitForTimeout(800);
 await detailPage.screenshot({ path: "docs/captures/sobre-desktop-1440-duo-open.png" });
+
+// Testa página /bio (Linktree oficial + mini 3D interativo + axe-core + captura desktop e mobile)
+await detailPage.goto(`${base}/bio`, { waitUntil: "networkidle" });
+await detailPage.waitForTimeout(1600);
+const bio3DReady = await detailPage.locator(".bio-3d-canvas-wrap.is-ready canvas").count().then((c) => c > 0);
+const bioAxe = await new AxeBuilder({ page: detailPage }).withTags(["wcag2a", "wcag2aa"]).analyze();
+const bioAxeViolations = bioAxe.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help }));
+await detailPage.screenshot({ path: "docs/captures/bio-desktop-1440.png" });
+await detailPage.setViewportSize({ width: 390, height: 844 });
+await detailPage.waitForTimeout(500);
+const bioMobileOverflow = await detailPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+await detailPage.screenshot({ path: "docs/captures/bio-mobile-390.png" });
 await detailCtx.close();
 
 await flowPage.goto(`${base}/catalogo/iphone-15-pro-novo`, { waitUntil: "networkidle" });
 await flowPage.screenshot({ path: "docs/captures/detalhe-desktop-1440.png" });
-await flowPage.getByRole("button", { name: "Consultar pelo WhatsApp" }).click();
-await flowPage.waitForTimeout(200);
-const dialogVisible = await flowPage.locator("dialog[open] .inquiry-preview").isVisible();
-await flowPage.keyboard.press("Escape");
+const openedWaUrl = await flowPage.evaluate(() => {
+  let captured = "";
+  const orig = window.open;
+  window.open = (url) => {
+    captured = String(url ?? "");
+    return null;
+  };
+  const btn = Array.from(document.querySelectorAll("button")).find((b) =>
+    b.textContent?.includes("Consultar pelo WhatsApp"),
+  );
+  btn?.click();
+  window.open = orig;
+  return captured;
+});
+const whatsappRedirectOk = openedWaUrl.includes("wa.me/5551997221881");
 
 // Testa Google Maps sob demanda na Home
 await flowPage.goto(`${base}/`, { waitUntil: "networkidle" });
@@ -339,10 +383,15 @@ const summary = {
   routes: routesOk,
   secondaryThreeLeaks: secondaryRequests,
   detail3DReady,
+  iphone173DReady,
+  duoCatalog3DReady,
   assistencia3DReady,
   sobre3DReady,
+  bio3DReady,
+  bioMobileOverflow,
+  bioAxeViolations,
   catalogFilterSeminovos: seminovosText?.trim(),
-  inquiryDialogOk: dialogVisible,
+  whatsappRedirectOk,
   mapsOnDemandOk: mapsBeforeClick === 0 && mapsAfterClick === 1,
   flowErrors,
 };

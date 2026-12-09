@@ -92,3 +92,44 @@ export function CopyIcon({ className = "icon", ...props }: IconProps) {
     </svg>
   );
 }
+
+export function UsersGroupIcon({ className = "icon", ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true" {...props}>
+      <circle cx="10" cy="6.8" r="2.6" />
+      <path d="M5.2 15.8a4.8 4.8 0 0 1 9.6 0" />
+      <circle cx="15.4" cy="8.2" r="1.8" />
+      <path d="M15.6 12.2a3.3 3.3 0 0 1 2.4 3.2" />
+      <circle cx="4.6" cy="8.2" r="1.8" />
+      <path d="M4.4 12.2A3.3 3.3 0 0 0 2 15.4" />
+    </svg>
+  );
+}
+
+export function StarFilledIcon({ className = "icon", ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 20 20" fill="currentColor" className={className} aria-hidden="true" {...props}>
+      <path d="M10 1.8l2.45 4.97 5.49.8-3.97 3.87.94 5.46L10 14.32 5.09 16.9l.94-5.46-3.97-3.87 5.49-.8L10 1.8z" />
+    </svg>
+  );
+}
+
+export function PhoneIcon({ className = "icon", ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true" {...props}>
+      <rect x="5.2" y="2.4" width="9.6" height="15.2" rx="2.4" />
+      <path d="M8.6 4.8h2.8" />
+      <circle cx="10" cy="14.9" r="0.6" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+export function GlobeIcon({ className = "icon", ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true" {...props}>
+      <circle cx="10" cy="10" r="7.2" />
+      <path d="M2.8 10h14.4" />
+      <path d="M10 2.8a11 11 0 0 1 2.8 7.2 11 11 0 0 1-2.8 7.2 11 11 0 0 1-2.8-7.2A11 11 0 0 1 10 2.8Z" />
+    </svg>
+  );
+}

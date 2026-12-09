@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import Image from "next/image";
 import { brand } from "@/config/brand";
 import { gsap, lockScroll, motionEnabled } from "@/lib/gsap";
@@ -19,7 +20,9 @@ declare global {
  *    já de costas e no mesmo tamanho real — pousa no encaixe exato do palco 3D sem nenhum pulo!
  */
 export function Preloader() {
-  const [done, setDone] = useState(false);
+  const pathname = usePathname();
+  const isBioRoute = pathname === "/bio";
+  const [done, setDone] = useState(isBioRoute);
   const rootRef = useRef<HTMLDivElement>(null);
   const topDoorRef = useRef<HTMLDivElement>(null);
   const botDoorRef = useRef<HTMLDivElement>(null);
@@ -30,7 +33,8 @@ export function Preloader() {
   const barRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    if (!motionEnabled() || window.__lbPreloaderDone) {
+    // Na página /bio (Linktree), nunca exibe tela de loading (abertura instantânea no SSR e cliente)
+    if (isBioRoute || !motionEnabled() || window.__lbPreloaderDone) {
       window.__lbPreloaderDone = true;
       const frame = requestAnimationFrame(() => setDone(true));
       return () => cancelAnimationFrame(frame);
@@ -149,9 +153,9 @@ export function Preloader() {
       tl.kill();
       lockScroll(false);
     };
-  }, []);
+  }, [isBioRoute]);
 
-  if (done) return null;
+  if (done || isBioRoute) return null;
 
   return (
     <div ref={rootRef} className="preloader" aria-hidden="true">

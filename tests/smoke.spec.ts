@@ -37,10 +37,22 @@ test.describe("LB CONNECT — Smoke & Functional QA", () => {
     await page.goto("/catalogo/iphone-15-pro-novo");
     await expect(page.locator(".preloader")).toHaveCount(0, { timeout: 5000 });
     await page.getByRole("radio", { name: "256 GB" }).click();
-    await page.getByRole("button", { name: "Consultar pelo WhatsApp" }).click();
-    await expect(page.locator("dialog[open] .inquiry-preview")).toContainText("256 GB");
-    await page.keyboard.press("Escape");
-    await expect(page.locator("dialog[open]")).toHaveCount(0);
+    const waUrl = await page.evaluate(() => {
+      let opened = "";
+      const orig = window.open;
+      window.open = (u) => {
+        opened = String(u ?? "");
+        return null;
+      };
+      const btn = Array.from(document.querySelectorAll("button")).find((b) =>
+        b.textContent?.includes("Consultar pelo WhatsApp"),
+      );
+      btn?.click();
+      window.open = orig;
+      return opened;
+    });
+    expect(waUrl).toContain("wa.me/5551997221881");
+    expect(waUrl).toContain("256%20GB");
   });
 
   test("Navegação mobile abre/fecha menu fullscreen por Escape", async ({ page }) => {
@@ -70,5 +82,35 @@ test.describe("LB CONNECT — Smoke & Functional QA", () => {
     await expect(page.locator(".legal-article")).toHaveCount(7);
     await page.getByRole("button", { name: "Manter apenas essenciais" }).click();
     await expect(page.locator(".cookie-status")).toContainText("essenciais");
+  });
+
+  test("Página /bio (Linktree) carrega instantaneamente com 3D leve e todos os 4 links oficiais", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/bio");
+    await expect(page.locator(".preloader")).toHaveCount(0);
+    await expect(page.locator(".nav")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /Compre pelo WhatsApp/i })).toHaveAttribute(
+      "href",
+      /phone=5551997221881/,
+    );
+    await expect(page.getByRole("link", { name: /Entre no Grupo VIP/i })).toHaveAttribute(
+      "href",
+      /chat\.whatsapp\.com\/Dv46V1TGSoM5emPD4MGNtq/,
+    );
+    await expect(page.getByRole("link", { name: /Localização — Maps/i })).toHaveAttribute(
+      "href",
+      /google\.com\/maps\/place\/Av\.\+Assis\+Brasil/,
+    );
+    await expect(page.getByRole("link", { name: /Nos avalie no Google/i })).toHaveAttribute(
+      "href",
+      /merchant-review-solicitation/,
+    );
+    await expect(page.locator(".bio-3d-stage")).toBeVisible();
+
+    // Testa dialog de compartilhamento com QR Code e cópia de link
+    await page.getByRole("button", { name: /Compartilhar página e ver QR Code/i }).click();
+    await expect(page.locator("dialog[open] .bio-qr-img")).toBeVisible({ timeout: 4000 });
+    await page.keyboard.press("Escape");
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
   });
 });

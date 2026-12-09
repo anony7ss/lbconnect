@@ -440,7 +440,7 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
 
   return (
     <>
-      {enabled && (
+      {enabled && pathname !== "/bio" && (
         <div className="scroll-progress" aria-hidden="true">
           <span ref={railRef} className="scroll-progress-bar" />
         </div>

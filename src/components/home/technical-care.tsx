@@ -35,14 +35,12 @@ export function TechnicalCare() {
         </div>
 
         <div className="care-copy">
-          <h2 className="sec-title" data-split>
-            Assistência técnica
-            <br />
-            <em>de verdade.</em>
+          <h2 className="sec-title care-title" data-split>
+            <span className="care-title-line">Assistência técnica</span>
+            <span className="care-title-line">
+              <em>de verdade.</em>
+            </span>
           </h2>
-          <p className="care-lead" data-reveal>
-            Avaliação clara, atendimento próximo e acompanhamento direto em nossa loja física em Porto Alegre.
-          </p>
 
           <ul className="care-steps" data-reveal="0.06">
             {assistanceSteps.map((step) => (

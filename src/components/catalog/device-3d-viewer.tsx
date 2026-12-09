@@ -2,6 +2,7 @@
 import { Component, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
+import type { Device3DModel } from "@/types/catalog";
 import { supportsWebGL2 } from "@/lib/webgl";
 import { use3DDrag } from "@/lib/use-3d-drag";
 import { useMotionEnabled } from "@/components/motion/motion-preference";
@@ -32,6 +33,7 @@ class ViewerErrorBoundary extends Component<
 }
 
 interface Device3DViewerProps {
+  model3d: Device3DModel;
   colorId: string;
   colorName: string;
   colorHex: string;
@@ -41,19 +43,32 @@ interface Device3DViewerProps {
 
 type AnglePreset = "back" | "front" | "profile";
 
-const PRESETS: Record<AnglePreset, { label: string; rotY: number; rotX: number }> = {
-  back: { label: "Costas", rotY: Math.PI * 0.14, rotX: -0.04 },
-  profile: { label: "Perfil", rotY: Math.PI * 0.42, rotX: 0.02 },
-  front: { label: "Frente", rotY: Math.PI * 0.86, rotX: 0.05 },
+const MODEL_PRESETS: Record<Device3DModel, Record<AnglePreset, { label: string; rotY: number; rotX: number }>> = {
+  "iphone-15-pro": {
+    back: { label: "Costas", rotY: Math.PI * 0.14, rotX: -0.04 },
+    profile: { label: "Perfil", rotY: Math.PI * 0.42, rotX: 0.02 },
+    front: { label: "Frente", rotY: Math.PI * 0.86, rotX: 0.05 },
+  },
+  "iphone-17-pro": {
+    back: { label: "Costas", rotY: Math.PI * 1.14, rotX: -0.03 },
+    profile: { label: "Perfil", rotY: Math.PI * 0.62, rotX: 0.02 },
+    front: { label: "Frente", rotY: Math.PI * 0.14, rotX: 0.04 },
+  },
+  "iphone-duo": {
+    back: { label: "Dobrado", rotY: -0.36, rotX: 0.05 },
+    profile: { label: "Perfil", rotY: Math.PI * 0.44, rotX: 0.02 },
+    front: { label: "Tela", rotY: Math.PI * 0.88, rotX: 0.04 },
+  },
 };
 
 /**
  * Visualizador 3D Interativo do Detalhe do Aparelho (/catalogo/[slug]):
- * - Gira 360° livremente por mouse ou toque (trava inteligente horizontal vs. scroll vertical)
- * - Muda a cor real do titânio e do vidro traseiro ao trocar o acabamento selecionado
- * - Física de inércia normalizada em rad/s (60Hz, 120Hz e 144Hz idênticos)
+ * - Suporta todos os 3 modelos 3D reais (iPhone 15 Pro, iPhone 17 Pro, iPhone Duo)
+ * - Gira 360° por mouse ou toque + troca de cor fiel sob iluminação neutra
+ * - No iPhone Duo, permite alternar entre "Meia dobra" e "Tela aberta"
  */
 export function Device3DViewer({
+  model3d,
   colorId,
   colorName,
   colorHex,
@@ -64,13 +79,15 @@ export function Device3DViewer({
   const hardwareCanUse3D = useSyncExternalStore(emptySubscribe, get3DCapability, () => false);
   const canUse3D = motionOn && hardwareCanUse3D;
 
+  const presets = MODEL_PRESETS[model3d];
   const stageRef = useRef<HTMLDivElement>(null);
   const [mount3D, setMount3D] = useState(false);
   const [inView, setInView] = useState(true);
   const [ready3D, setReady3D] = useState(false);
   const [activePreset, setActivePreset] = useState<AnglePreset>("back");
+  const [duoPose, setDuoPose] = useState<0 | 2>(0);
 
-  // Aguarda a cortina de transição de página encerrar completamente antes de compilar shaders WebGL (entrada 100% lisa!)
+  // Aguarda a cortina de transição de página encerrar completamente antes de compilar shaders WebGL
   useEffect(() => {
     if (!canUse3D) return;
     let mounted = false;
@@ -105,8 +122,8 @@ export function Device3DViewer({
   }, [canUse3D]);
 
   const stateRef = useRef<Detail3DState>({
-    rotY: Math.PI * 0.14,
-    rotX: -0.04,
+    rotY: presets.back.rotY,
+    rotX: presets.back.rotX,
     velY: 0,
     velX: 0,
     targetRotY: null,
@@ -114,20 +131,21 @@ export function Device3DViewer({
     isDragging: false,
   });
 
-  // Ao trocar de cor, gira suavemente para exibir a traseira/acabamento caso o usuário esteja na frente
+  // Ao trocar de cor, gira suavemente para exibir a traseira/acabamento
   const prevColor = useRef(colorId);
   useEffect(() => {
     if (prevColor.current !== colorId) {
       prevColor.current = colorId;
       const s = stateRef.current;
+      const backPose = MODEL_PRESETS[model3d].back;
       const twoPi = Math.PI * 2;
-      const turns = Math.round((s.rotY - Math.PI * 0.14) / twoPi);
-      s.targetRotY = turns * twoPi + Math.PI * 0.14;
-      s.targetRotX = -0.04;
+      const turns = Math.round((s.rotY - backPose.rotY) / twoPi);
+      s.targetRotY = turns * twoPi + backPose.rotY;
+      s.targetRotX = backPose.rotX;
       s.velY = 0;
       s.velX = 0;
     }
-  }, [colorId]);
+  }, [colorId, model3d]);
 
   const handleReady = useCallback(() => {
     setReady3D(true);
@@ -135,7 +153,7 @@ export function Device3DViewer({
 
   const selectPreset = (preset: AnglePreset) => {
     setActivePreset(preset);
-    const p = PRESETS[preset];
+    const p = presets[preset];
     const s = stateRef.current;
     const twoPi = Math.PI * 2;
     const turns = Math.round((s.rotY - p.rotY) / twoPi);
@@ -172,6 +190,9 @@ export function Device3DViewer({
     },
   });
 
+  const activeFallback =
+    model3d === "iphone-duo" && duoPose === 2 ? "/images/hero/iphone-duo-open-cutout.webp" : fallbackImage;
+
   return (
     <div className="detail-3d-wrap">
       <div
@@ -180,9 +201,9 @@ export function Device3DViewer({
         data-interactive-3d={showCanvas ? "true" : undefined}
       >
         <div className={`detail-3d-poster${showCanvas ? " is-hidden" : ""}`}>
-          {fallbackImage && (
+          {activeFallback && (
             <Image
-              src={fallbackImage}
+              src={activeFallback}
               alt={`${deviceName} em ${colorName}`}
               width={1000}
               height={1250}
@@ -198,6 +219,8 @@ export function Device3DViewer({
           <ViewerErrorBoundary fallback={null}>
             <div className={`detail-3d-canvas-wrap${showCanvas ? " is-ready" : ""}`}>
               <Device3DCanvas
+                model3d={model3d}
+                duoPose={duoPose}
                 colorId={colorId}
                 colorHex={colorHex}
                 active={inView}
@@ -219,9 +242,30 @@ export function Device3DViewer({
               className={`detail-angle-btn${activePreset === key ? " is-on" : ""}`}
               onClick={() => selectPreset(key)}
             >
-              {PRESETS[key].label}
+              {presets[key].label}
             </button>
           ))}
+
+          {model3d === "iphone-duo" && (
+            <>
+              <button
+                type="button"
+                aria-pressed={duoPose === 0}
+                className={`detail-angle-btn${duoPose === 0 ? " is-on" : ""}`}
+                onClick={() => setDuoPose(0)}
+              >
+                Meia dobra
+              </button>
+              <button
+                type="button"
+                aria-pressed={duoPose === 2}
+                className={`detail-angle-btn${duoPose === 2 ? " is-on" : ""}`}
+                onClick={() => setDuoPose(2)}
+              >
+                Tela aberta
+              </button>
+            </>
+          )}
         </div>
       )}
     </div>

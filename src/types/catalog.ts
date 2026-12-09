@@ -3,6 +3,7 @@ import { z } from "zod";
 export const deviceConditionSchema = z.enum(["novo", "seminovo"]);
 export const availabilityStatusSchema = z.enum(["disponivel", "sob-consulta", "esgotado"]);
 export const productCategorySchema = z.enum(["iphone", "acessorio", "apple"]);
+export const device3DModelSchema = z.enum(["iphone-15-pro", "iphone-17-pro", "iphone-duo"]);
 
 export const colorVariantSchema = z.object({
   id: z.string().min(1),
@@ -17,6 +18,7 @@ export const catalogItemSchema = z.object({
   family: z.string().min(1),
   category: productCategorySchema,
   condition: deviceConditionSchema,
+  model3d: device3DModelSchema.optional(),
   featured: z.boolean().optional(),
   storageOptions: z.array(z.string().min(1)).min(1),
   colors: z.array(colorVariantSchema).min(1),
@@ -30,6 +32,7 @@ export const catalogItemSchema = z.object({
 export type DeviceCondition = z.infer<typeof deviceConditionSchema>;
 export type AvailabilityStatus = z.infer<typeof availabilityStatusSchema>;
 export type ProductCategory = z.infer<typeof productCategorySchema>;
+export type Device3DModel = z.infer<typeof device3DModelSchema>;
 export type ColorVariant = z.infer<typeof colorVariantSchema>;
 export type CatalogItem = z.infer<typeof catalogItemSchema>;
 

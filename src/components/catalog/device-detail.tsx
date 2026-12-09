@@ -59,9 +59,10 @@ export function DeviceDetail({ item, related }: DeviceDetailProps) {
           <div className="detail-grid">
             <div className="detail-gallery">
               <Device3DViewer
+                model3d={item.model3d ?? "iphone-15-pro"}
                 colorId={currentColor?.id ?? "titanio-preto"}
                 colorName={currentColor?.name ?? "Titânio Preto"}
-                colorHex={currentColor?.hex ?? "#2B2D31"}
+                colorHex={currentColor?.hex ?? "#1F1F21"}
                 deviceName={item.name}
                 fallbackImage={fallbackImg}
               />

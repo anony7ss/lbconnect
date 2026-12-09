@@ -11,6 +11,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/catalogo`, lastModified: now, priority: 0.9 },
     { url: `${base}/assistencia`, lastModified: now, priority: 0.8 },
     { url: `${base}/sobre`, lastModified: now, priority: 0.7 },
+    { url: `${base}/bio`, lastModified: now, priority: 0.85 },
     { url: `${base}/privacidade`, lastModified: now, priority: 0.3 },
     { url: `${base}/termos`, lastModified: now, priority: 0.3 },
     { url: `${base}/cookies`, lastModified: now, priority: 0.3 },

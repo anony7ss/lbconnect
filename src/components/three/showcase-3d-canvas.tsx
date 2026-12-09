@@ -24,8 +24,27 @@ const DEFAULT_POSES: Record<ShowcaseModelId, { rotY: number; rotX: number; rotZ:
   // Silver Pro Max: costas em ângulo 3/4 mostrando o plateau de câmeras e acabamento prata
   silver: { rotY: Math.PI * 1.16, rotX: -0.03, rotZ: 0.04, targetSize: 0.16 },
   // iPhone Duo: dobra escultórica em V mostrando traseira branca + tela iOS interna
-  duo: { rotY: -0.38, rotX: 0.06, rotZ: -0.02, targetSize: 0.158 },
+  duo: { rotY: -0.38, rotX: 0.06, rotZ: -0.02, targetSize: 0.156 },
 };
+
+function computeLocalBounds(root: THREE.Object3D, target: THREE.Object3D): THREE.Box3 {
+  root.updateWorldMatrix(true, true);
+  const invRoot = root.matrixWorld.clone().invert();
+  const localMat = new THREE.Matrix4();
+  const meshBox = new THREE.Box3();
+  const total = new THREE.Box3();
+  target.traverse((obj) => {
+    if (!(obj as THREE.Mesh).isMesh) return;
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.geometry) return;
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    if (!mesh.geometry.boundingBox) return;
+    localMat.multiplyMatrices(invRoot, mesh.matrixWorld);
+    meshBox.copy(mesh.geometry.boundingBox).applyMatrix4(localMat);
+    total.union(meshBox);
+  });
+  return total;
+}
 
 function ShowcaseLights({ theme }: { theme: "light" | "dark" }) {
   const isDark = theme === "dark";
@@ -106,41 +125,33 @@ function ShowcaseModel({ model, duoPose, dragRef, onReady }: ModelMeshProps) {
     return clone;
   }, [scene, model]);
 
-  // Alterna pose do Duo sem clonar cena nem descartar buffers compartilhados do cache useGLTF
+  // Alterna pose do Duo e centraliza em espaço local puro (imune à rotação do grupo pai)
   useEffect(() => {
     normalized.scale.setScalar(1);
     normalized.position.set(0, 0, 0);
 
+    let targetNode: THREE.Object3D = normalized;
     if (model === "duo") {
       const rootNode = normalized.getObjectByName("GLTF_SceneRootNode");
       if (rootNode) {
         rootNode.children.forEach((child, idx) => {
           child.visible = idx === duoPose;
         });
+        if (rootNode.children[duoPose]) {
+          targetNode = rootNode.children[duoPose];
+        }
       }
     }
 
-    normalized.updateMatrixWorld(true);
-    const box = new THREE.Box3();
-    if (model === "duo") {
-      const rootNode = normalized.getObjectByName("GLTF_SceneRootNode");
-      const activeChild = rootNode?.children[duoPose];
-      if (activeChild) {
-        box.setFromObject(activeChild);
-      } else {
-        box.setFromObject(normalized);
-      }
-    } else {
-      box.setFromObject(normalized);
-    }
-
+    const box = computeLocalBounds(normalized, targetNode);
     const size = new THREE.Vector3();
     const center = new THREE.Vector3();
     box.getSize(size);
     box.getCenter(center);
 
     const maxDim = Math.max(size.x, size.y, size.z) || 0.16;
-    const scale = preset.targetSize / maxDim;
+    const desiredSize = model === "duo" && duoPose === 2 ? 0.146 : preset.targetSize;
+    const scale = desiredSize / maxDim;
 
     normalized.scale.setScalar(scale);
     normalized.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
@@ -210,7 +221,7 @@ export default function Showcase3DCanvas({
   onReady,
 }: Showcase3DCanvasProps) {
   const dpr = useMemo(() => getRecommendedDpr(), []);
-  const camZ = model === "duo" ? 0.34 : 0.315;
+  const camZ = model === "duo" ? 0.365 : 0.315;
 
   return (
     <Canvas

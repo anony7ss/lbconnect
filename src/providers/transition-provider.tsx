@@ -29,6 +29,7 @@ function routeLabel(href: string): string {
   if (clean === "/privacidade") return "Privacidade";
   if (clean === "/termos") return "Termos de Uso";
   if (clean === "/cookies") return "Política de Cookies";
+  if (clean === "/bio") return "Links Oficiais";
   return brand.name;
 }
 
@@ -164,7 +165,8 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
       }
 
       const veil = veilRef.current;
-      if (!enabled || !veil) {
+      // Página /bio abre e navega instantaneamente sem tela preta de loading
+      if (!enabled || !veil || targetPath === "/bio" || pathname === "/bio") {
         router.push(href);
         return;
       }

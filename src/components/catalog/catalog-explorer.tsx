@@ -78,15 +78,15 @@ export function CatalogExplorer({ items, families, storages }: CatalogExplorerPr
   return (
     <section className="sec sec-soft catalog-sec" data-nav="dark" data-theme-color="#EAECEF">
       <div className="container">
-        <div className="catalog-bar">
-          <div className="catalog-filters-wrap">
-            <div className="filter-group" role="group" aria-label="Filtrar por condição">
+        <div className="catalog-toolbar">
+          <div className="catalog-toolbar-top">
+            <div className="catalog-segment" role="group" aria-label="Filtrar por condição">
               {(["todos", "novo", "seminovo"] as const).map((c) => (
                 <button
                   key={c}
                   type="button"
                   aria-pressed={condition === c}
-                  className={`filter-pill${condition === c ? " is-on" : ""}`}
+                  className={`catalog-seg-btn${condition === c ? " is-on" : ""}`}
                   onClick={() => setCondition(c)}
                 >
                   {c === "todos" ? "Todos" : c === "novo" ? "Novos" : "Seminovos"}
@@ -94,65 +94,73 @@ export function CatalogExplorer({ items, families, storages }: CatalogExplorerPr
               ))}
             </div>
 
+            <label className="catalog-search">
+              <span className="sr-only">Buscar modelo, cor ou capacidade</span>
+              <SearchIcon className="icon icon-sm" />
+              <input
+                id="catalog-search"
+                name="q"
+                type="search"
+                placeholder="Buscar modelo, cor ou GB..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </label>
+          </div>
+
+          <div className="catalog-toolbar-facets">
             {families.length > 1 && (
-              <div className="filter-group" role="group" aria-label="Filtrar por linha">
-                <button
-                  type="button"
-                  aria-pressed={family === "todas"}
-                  className={`filter-pill${family === "todas" ? " is-on" : ""}`}
-                  onClick={() => setFamily("todas")}
-                >
-                  Todas as linhas
-                </button>
-                {families.map((fam) => (
+              <div className="catalog-facet">
+                <span className="catalog-facet-label">Linha</span>
+                <div className="filter-group" role="group" aria-label="Filtrar por linha">
                   <button
-                    key={fam}
                     type="button"
-                    aria-pressed={family === fam}
-                    className={`filter-pill${family === fam ? " is-on" : ""}`}
-                    onClick={() => setFamily(fam)}
+                    aria-pressed={family === "todas"}
+                    className={`filter-pill${family === "todas" ? " is-on" : ""}`}
+                    onClick={() => setFamily("todas")}
                   >
-                    {fam}
+                    Todas
                   </button>
-                ))}
+                  {families.map((fam) => (
+                    <button
+                      key={fam}
+                      type="button"
+                      aria-pressed={family === fam}
+                      className={`filter-pill${family === fam ? " is-on" : ""}`}
+                      onClick={() => setFamily(fam)}
+                    >
+                      {fam}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
 
-            <div className="filter-group" role="group" aria-label="Filtrar por armazenamento">
-              <button
-                type="button"
-                aria-pressed={storage === "todos"}
-                className={`filter-pill${storage === "todos" ? " is-on" : ""}`}
-                onClick={() => setStorage("todos")}
-              >
-                Qualquer GB
-              </button>
-              {storages.map((st) => (
+            <div className="catalog-facet">
+              <span className="catalog-facet-label">Capacidade</span>
+              <div className="filter-group" role="group" aria-label="Filtrar por armazenamento">
                 <button
-                  key={st}
                   type="button"
-                  aria-pressed={storage === st}
-                  className={`filter-pill${storage === st ? " is-on" : ""}`}
-                  onClick={() => setStorage(st)}
+                  aria-pressed={storage === "todos"}
+                  className={`filter-pill${storage === "todos" ? " is-on" : ""}`}
+                  onClick={() => setStorage("todos")}
                 >
-                  {st}
+                  Todas
                 </button>
-              ))}
+                {storages.map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    aria-pressed={storage === st}
+                    className={`filter-pill${storage === st ? " is-on" : ""}`}
+                    onClick={() => setStorage(st)}
+                  >
+                    {st}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
-
-          <label className="catalog-search">
-            <span className="sr-only">Buscar modelo, cor ou capacidade</span>
-            <SearchIcon className="icon icon-sm" />
-            <input
-              id="catalog-search"
-              name="q"
-              type="search"
-              placeholder="Buscar modelo, cor ou GB..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </label>
         </div>
 
         <div className="catalog-status-row">

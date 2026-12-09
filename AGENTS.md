@@ -49,7 +49,7 @@
 ## 5. Regras dos Modelos 3D (`iphone_15_pro.glb`, `iphone_duo`, `iphone-pro-silver`)
 
 1. **Nunca destruir ou sobrescrever os arquivos originais:** Os arquivos fonte na raiz (`iphone_15_pro.glb`, `iphone_duo_3d_model_-_by_pikkme_studio.glb`, `apple-iphone-18-pro-max-silver-2026/`) são as fontes mestres. Toda otimização (WebP/quantize/join) gera cópias derivadas em `public/models/*.opt.glb`.
-2. **Code-splitting obrigatório:** Os canvases Three.js/R3F só podem ser carregados via `next/dynamic(..., { ssr: false })` nas rotas autorizadas (`/`, `/catalogo/[slug]`, `/assistencia` e `/sobre`). Rotas estáticas (`/catalogo`, `/privacidade`, `/termos`, `/cookies`) não podem importar `three`, `@react-three/fiber` ou `@react-three/drei`.
+2. **Code-splitting obrigatório:** Os canvases Three.js/R3F só podem ser carregados via `next/dynamic(..., { ssr: false })` nas rotas autorizadas (`/`, `/catalogo/[slug]`, `/assistencia`, `/sobre` e `/bio`). Rotas estáticas (`/catalogo`, `/privacidade`, `/termos`, `/cookies`) não podem importar `three`, `@react-three/fiber` ou `@react-three/drei`.
 3. **Zero re-render no scroll:** O progresso do `ScrollTrigger` e o rastreamento do ponteiro devem atualizar refs mutáveis consumidas no `useFrame` — nunca chamar `setState` por frame.
 4. **Higiene de GPU e Fallback:** Pausar renderização (`frameloop="never"`) quando cada palco 3D sair do viewport, limitar DPR (`<= 2` desktop, `<= 1.5` mobile), garantir disposal limpo e manter recortes WebP transparentes estáticos como LCP imediato e fallback para `reduced-motion`, `isLowPower()` e ausência de WebGL2.
 5. **Licenças dos modelos:** Manter atribuição discreta CC-BY-4.0 (Sketcher / Sketchfab e PikkmeStudios / Sketchfab) na página `/termos`.

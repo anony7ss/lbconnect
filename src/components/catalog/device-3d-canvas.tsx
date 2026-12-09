@@ -3,9 +3,20 @@ import { Suspense, useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Environment, Lightformer, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
+import type { Device3DModel } from "@/types/catalog";
 import { getEnvResolution, getRecommendedDpr } from "@/lib/webgl";
 
-const MODEL_PATH = "/models/iphone-15-pro.opt.glb";
+const MODEL_PATHS: Record<Device3DModel, string> = {
+  "iphone-15-pro": "/models/iphone-15-pro.opt.glb",
+  "iphone-17-pro": "/models/iphone-pro-silver.opt.glb",
+  "iphone-duo": "/models/iphone-duo.opt.glb",
+};
+
+const TARGET_SIZES: Record<Device3DModel, number> = {
+  "iphone-15-pro": 0.16,
+  "iphone-17-pro": 0.16,
+  "iphone-duo": 0.156,
+};
 
 export interface Detail3DState {
   rotY: number;
@@ -26,97 +37,172 @@ interface FinishPalette {
   roughness: number;
 }
 
+/**
+ * Paletas reais calibradas sob iluminação de estúdio 100% neutra (sem dominante azul):
+ * - iPhone 15 Pro: Titânio Preto, Titânio Natural, Titânio Azul, Titânio Branco
+ * - iPhone 17 Pro / Pro Max: Prateado, Laranja-cósmico, Azul-intenso
+ * - iPhone Duo: Prateado, Titânio Preto, Titânio Natural, Azul-intenso
+ */
 const FINISH_PALETTES: Record<string, FinishPalette> = {
   "titanio-preto": {
-    back: "#27292e",
-    bump: "#1d1f24",
-    frame: "#31343a",
-    trim: "#3d4047",
-    metalness: 0.84,
+    back: "#1d1d1f",
+    bump: "#161618",
+    frame: "#28282b",
+    trim: "#3d3d40",
+    metalness: 0.78,
     roughness: 0.34,
   },
   "titanio-natural": {
-    back: "#b7b1a7",
-    bump: "#9e988e",
-    frame: "#aea89d",
-    trim: "#8d877e",
-    metalness: 0.86,
+    back: "#beb9b0",
+    bump: "#aca79d",
+    frame: "#b4afa6",
+    trim: "#8b867d",
+    metalness: 0.85,
     roughness: 0.28,
   },
   "titanio-azul": {
-    back: "#2e3c50",
-    bump: "#232f41",
-    frame: "#334359",
-    trim: "#3e516b",
+    back: "#2d3b50",
+    bump: "#232f42",
+    frame: "#314158",
+    trim: "#4c5f7b",
     metalness: 0.84,
     roughness: 0.32,
   },
   "titanio-branco": {
-    back: "#eceae4",
-    bump: "#dcd9d1",
-    frame: "#dbd8d0",
-    trim: "#c6c2b9",
-    metalness: 0.82,
-    roughness: 0.25,
+    back: "#f1efe9",
+    bump: "#e4e1da",
+    frame: "#e5e2db",
+    trim: "#c8c4bb",
+    metalness: 0.8,
+    roughness: 0.24,
+  },
+  prateado: {
+    back: "#e6e6e4",
+    bump: "#d8d8d6",
+    frame: "#dcdcd9",
+    trim: "#f4f4f2",
+    metalness: 0.84,
+    roughness: 0.26,
+  },
+  "laranja-cosmico": {
+    back: "#de6d33",
+    bump: "#c95c24",
+    frame: "#d4642c",
+    trim: "#f08d58",
+    metalness: 0.76,
+    roughness: 0.3,
+  },
+  "azul-intenso": {
+    back: "#233652",
+    bump: "#1b2b42",
+    frame: "#283e5d",
+    trim: "#445f85",
+    metalness: 0.8,
+    roughness: 0.3,
   },
   preto: {
-    back: "#222428",
-    bump: "#1a1c20",
-    frame: "#2a2d33",
-    trim: "#383b42",
-    metalness: 0.78,
+    back: "#1d1d1f",
+    bump: "#161618",
+    frame: "#262628",
+    trim: "#38383b",
+    metalness: 0.76,
     roughness: 0.35,
   },
   azul: {
-    back: "#cfe0f0",
-    bump: "#bdd2e6",
-    frame: "#b5cbe0",
-    trim: "#9eb8d2",
-    metalness: 0.78,
+    back: "#c8dcef",
+    bump: "#b8cfe5",
+    frame: "#b2cae0",
+    trim: "#9ab6d1",
+    metalness: 0.76,
     roughness: 0.27,
   },
 };
 
-const BACK_MATS = new Set(["oZRkkORNzkufnGD", "yhcAXNGcJWCqtIS"]);
-const BUMP_MATS = new Set(["fkUApOHLQsMUdfd", "mcPrzcBUcdqUybC", "eHgELfGhsUorIYR"]);
-const FRAME_MATS = new Set(["eShKpuMNVJTRrgg", "dxCVrUCvYhjVxqy", "yiDkEwDSyEhavuP", "KSIxMqttXxxmOYl"]);
-const TRIM_MATS = new Set(["dwrMminMXjXXeek"]);
+// Mapeamentos exatos dos materiais de cada modelo GLB
+const IPHONE15_BACK = new Set(["oZRkkORNzkufnGD", "yhcAXNGcJWCqtIS"]);
+const IPHONE15_BUMP = new Set(["bCgzXjHOanGdTFV", "fkUApOHLQsMUdfd", "mcPrzcBUcdqUybC", "eHgELfGhsUorIYR"]);
+const IPHONE15_FRAME = new Set([
+  "eShKpuMNVJTRrgg",
+  "dxCVrUCvYhjVxqy",
+  "yiDkEwDSyEhavuP",
+  "KSIxMqttXxxmOYl",
+  "PpwUTnTFZJXxCoE",
+]);
+const IPHONE15_TRIM = new Set(["dwrMminMXjXXeek"]);
+const IPHONE15_GLASS_COAT = "ZQfGMLaFcpPaLMU";
+
+const IPHONE17_BACK = new Set(["COLOUR_Silver_Backpanel"]);
+const IPHONE17_FRAME = new Set([
+  "COLOUR_Silver_Side_Panel",
+  "COLOUR_Silver_Side_Panel_Gloss",
+  "COLOUR_Silver_Aniso",
+  "COLOUR_Silver_Antenna",
+  "COLOUR_Silver_Button_Detail_Border",
+  "COLOUR_Silver_Side_Button_Detail",
+  "COLOUR_Silver_Screws",
+  "BASE_Silver_Plastic",
+]);
+const IPHONE17_TRIM = new Set(["COLOUR_Silver_Apple"]);
+
+const DUO_BACK = new Set(["apple-material"]);
+const DUO_FRAME = new Set(["apple-material-sides", "apple-material-sides-lighter", "apple-material-sides-darker"]);
+
+/**
+ * Calcula o bounding box exato no espaço LOCAL de `root` (imune à rotação/posição do grupo pai).
+ * Corrige o desalinhamento de poses deslocadas no GLB (como iPhone Duo dobrado vs. tela aberta).
+ */
+function computeLocalBounds(root: THREE.Object3D, target: THREE.Object3D): THREE.Box3 {
+  root.updateWorldMatrix(true, true);
+  const invRoot = root.matrixWorld.clone().invert();
+  const localMat = new THREE.Matrix4();
+  const meshBox = new THREE.Box3();
+  const total = new THREE.Box3();
+  target.traverse((obj) => {
+    if (!(obj as THREE.Mesh).isMesh) return;
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.geometry) return;
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    if (!mesh.geometry.boundingBox) return;
+    localMat.multiplyMatrices(invRoot, mesh.matrixWorld);
+    meshBox.copy(mesh.geometry.boundingBox).applyMatrix4(localMat);
+    total.union(meshBox);
+  });
+  return total;
+}
 
 function resolvePalette(colorId: string, fallbackHex: string): FinishPalette {
   const preset = FINISH_PALETTES[colorId];
   if (preset) return preset;
-  const base = new THREE.Color(fallbackHex || "#27292e");
-  const darker = base.clone().multiplyScalar(0.8);
+  const base = new THREE.Color(fallbackHex || "#1d1d1f");
+  const darker = base.clone().multiplyScalar(0.84);
   const lighter = base.clone().lerp(new THREE.Color("#ffffff"), 0.12);
   return {
     back: `#${base.getHexString()}`,
     bump: `#${darker.getHexString()}`,
     frame: `#${lighter.getHexString()}`,
     trim: `#${base.getHexString()}`,
-    metalness: 0.82,
+    metalness: 0.8,
     roughness: 0.3,
   };
 }
 
 interface ColorableModelProps {
+  model3d: Device3DModel;
+  duoPose: 0 | 2;
   colorId: string;
   colorHex: string;
   stateRef: React.RefObject<Detail3DState>;
   onReady: () => void;
 }
 
-function ColorableIPhoneModel({ colorId, colorHex, stateRef, onReady }: ColorableModelProps) {
-  const { scene } = useGLTF(MODEL_PATH);
+function ColorableDeviceModel({ model3d, duoPose, colorId, colorHex, stateRef, onReady }: ColorableModelProps) {
+  const url = MODEL_PATHS[model3d];
+  const { scene } = useGLTF(url);
   const groupRef = useRef<THREE.Group>(null);
   const notified = useRef(false);
 
   const { clonedScene, matGroups } = useMemo(() => {
     const clone = scene.clone(true);
-    const box = new THREE.Box3().setFromObject(clone);
-    const center = new THREE.Vector3();
-    box.getCenter(center);
-    clone.position.sub(center);
-
     const groups = {
       back: [] as THREE.MeshStandardMaterial[],
       bump: [] as THREE.MeshStandardMaterial[],
@@ -134,26 +220,65 @@ function ColorableIPhoneModel({ colorId, colorHex, stateRef, onReady }: Colorabl
       const nextMats = srcMats.map((raw) => {
         if (!raw) return raw;
         const m = raw.clone() as THREE.MeshStandardMaterial;
-        if ("envMapIntensity" in m) m.envMapIntensity = 1.45;
+        if ("envMapIntensity" in m) m.envMapIntensity = 1.35;
 
-        if (BACK_MATS.has(m.name)) {
-          m.map = null;
-          m.roughness = 0.42;
-          m.metalness = 0.25;
-          groups.back.push(m);
-        } else if (BUMP_MATS.has(m.name)) {
-          m.map = null;
-          m.roughness = 0.24;
-          m.metalness = 0.35;
-          groups.bump.push(m);
-        } else if (FRAME_MATS.has(m.name)) {
-          // Remove textura escura fixa do Black Titanium para permitir tingimento real de todas as cores
-          m.map = null;
-          groups.frame.push(m);
-        } else if (TRIM_MATS.has(m.name)) {
-          m.map = null;
-          groups.trim.push(m);
+        if (model3d === "iphone-15-pro") {
+          if (IPHONE15_BACK.has(m.name)) {
+            m.map = null;
+            m.roughness = 0.42;
+            m.metalness = 0.22;
+            groups.back.push(m);
+          } else if (IPHONE15_BUMP.has(m.name)) {
+            m.map = null;
+            m.roughness = m.name === "bCgzXjHOanGdTFV" ? 0.14 : 0.24;
+            m.metalness = m.name === "bCgzXjHOanGdTFV" ? 0.18 : 0.32;
+            groups.bump.push(m);
+          } else if (m.name === IPHONE15_GLASS_COAT) {
+            m.map = null;
+            m.transparent = true;
+            m.roughness = 0.08;
+            m.metalness = 0.14;
+            if (mesh.name === "Object_45") {
+              m.opacity = 0.22;
+              groups.bump.push(m);
+            } else {
+              m.opacity = 0.3;
+              groups.trim.push(m);
+            }
+          } else if (IPHONE15_FRAME.has(m.name)) {
+            m.map = null;
+            groups.frame.push(m);
+          } else if (IPHONE15_TRIM.has(m.name)) {
+            m.map = null;
+            groups.trim.push(m);
+          }
+        } else if (model3d === "iphone-17-pro") {
+          if (IPHONE17_BACK.has(m.name)) {
+            m.map = null;
+            m.roughness = 0.34;
+            m.metalness = 0.18;
+            groups.back.push(m);
+          } else if (IPHONE17_FRAME.has(m.name)) {
+            m.map = null;
+            groups.frame.push(m);
+          } else if (IPHONE17_TRIM.has(m.name)) {
+            m.map = null;
+            m.roughness = 0.14;
+            m.metalness = 0.45;
+            groups.trim.push(m);
+          }
+        } else if (model3d === "iphone-duo") {
+          if (DUO_BACK.has(m.name)) {
+            m.map = null;
+            m.roughness = 0.38;
+            m.metalness = 0.25;
+            groups.back.push(m);
+          } else if (DUO_FRAME.has(m.name)) {
+            m.map = null;
+            groups.frame.push(m);
+          }
         }
+
         m.needsUpdate = true;
         return m;
       });
@@ -162,7 +287,39 @@ function ColorableIPhoneModel({ colorId, colorHex, stateRef, onReady }: Colorabl
     });
 
     return { clonedScene: clone, matGroups: groups };
-  }, [scene]);
+  }, [scene, model3d]);
+
+  // Normaliza escala e centraliza exatamente na origem local (imune à rotação do grupo pai)
+  useEffect(() => {
+    clonedScene.scale.setScalar(1);
+    clonedScene.position.set(0, 0, 0);
+
+    let targetNode: THREE.Object3D = clonedScene;
+    if (model3d === "iphone-duo") {
+      const rootNode = clonedScene.getObjectByName("GLTF_SceneRootNode");
+      if (rootNode) {
+        rootNode.children.forEach((child, idx) => {
+          child.visible = idx === duoPose;
+        });
+        if (rootNode.children[duoPose]) {
+          targetNode = rootNode.children[duoPose];
+        }
+      }
+    }
+
+    const box = computeLocalBounds(clonedScene, targetNode);
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+    box.getSize(size);
+    box.getCenter(center);
+
+    const maxDim = Math.max(size.x, size.y, size.z) || 0.16;
+    const desiredSize = model3d === "iphone-duo" && duoPose === 2 ? 0.146 : TARGET_SIZES[model3d];
+    const scale = desiredSize / maxDim;
+
+    clonedScene.scale.setScalar(scale);
+    clonedScene.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
+  }, [clonedScene, model3d, duoPose]);
 
   const targetColors = useMemo(() => {
     const p = resolvePalette(colorId, colorHex);
@@ -176,7 +333,7 @@ function ColorableIPhoneModel({ colorId, colorHex, stateRef, onReady }: Colorabl
     };
   }, [colorId, colorHex]);
 
-  // Aplica a cor inicial imediatamente sem flash preto
+  // Aplica a cor inicial imediatamente no 1º frame sem flash
   useEffect(() => {
     matGroups.back.forEach((m) => m.color.copy(targetColors.back));
     matGroups.bump.forEach((m) => m.color.copy(targetColors.bump));
@@ -189,7 +346,7 @@ function ColorableIPhoneModel({ colorId, colorHex, stateRef, onReady }: Colorabl
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [matGroups]);
 
-  // Descarta apenas materiais clonados (nunca mesh.geometry, que é compartilhado no cache useGLTF)
+  // Descarta apenas materiais clonados (nunca mesh.geometry, compartilhado no cache useGLTF)
   useEffect(() => {
     return () => {
       clonedScene.traverse((obj) => {
@@ -214,8 +371,8 @@ function ColorableIPhoneModel({ colorId, colorHex, stateRef, onReady }: Colorabl
     const delta = Math.min(rawDelta, 0.05);
     const s = stateRef.current;
 
-    // Interpolação suave em tempo real da cor do titânio e vidro traseiro
-    const colorSpeed = 1 - Math.exp(-8 * delta);
+    // Interpolação suave em tempo real da cor em todas as peças (traseira, plateau de câmeras, aro e maçã)
+    const colorSpeed = 1 - Math.exp(-8.5 * delta);
     matGroups.back.forEach((m) => m.color.lerp(targetColors.back, colorSpeed));
     matGroups.bump.forEach((m) => m.color.lerp(targetColors.bump, colorSpeed));
     matGroups.frame.forEach((m) => {
@@ -235,7 +392,6 @@ function ColorableIPhoneModel({ colorId, colorHex, stateRef, onReady }: Colorabl
         s.velY *= Math.exp(-5 * delta);
       } else {
         s.velY = 0;
-        // Giro de vitrine ultra-sutil quando parado
         s.rotY += delta * 0.14;
       }
 
@@ -256,14 +412,23 @@ function ColorableIPhoneModel({ colorId, colorHex, stateRef, onReady }: Colorabl
     group.position.y = Math.sin(state.clock.elapsedTime * 1.4) * 0.0022;
   });
 
+  const initialRot: [number, number, number] =
+    model3d === "iphone-17-pro"
+      ? [-0.03, Math.PI * 1.14, 0]
+      : model3d === "iphone-duo"
+        ? [0.05, -0.36, 0]
+        : [-0.04, Math.PI * 0.14, 0];
+
   return (
-    <group ref={groupRef} rotation={[-0.04, Math.PI * 0.16, 0]}>
+    <group ref={groupRef} rotation={initialRot}>
       <primitive object={clonedScene} />
     </group>
   );
 }
 
 interface Device3DCanvasProps {
+  model3d: Device3DModel;
+  duoPose: 0 | 2;
   colorId: string;
   colorHex: string;
   active: boolean;
@@ -271,42 +436,57 @@ interface Device3DCanvasProps {
   onReady: () => void;
 }
 
-export default function Device3DCanvas({ colorId, colorHex, active, stateRef, onReady }: Device3DCanvasProps) {
+export default function Device3DCanvas({
+  model3d,
+  duoPose,
+  colorId,
+  colorHex,
+  active,
+  stateRef,
+  onReady,
+}: Device3DCanvasProps) {
   const dpr = useMemo(() => getRecommendedDpr(), []);
   const envRes = useMemo(() => getEnvResolution(), []);
+  const camZ = model3d === "iphone-duo" ? 0.365 : 0.315;
 
   return (
     <Canvas
       className="detail-webgl-canvas"
       frameloop={active ? "always" : "never"}
       dpr={dpr}
-      camera={{ position: [0, 0, 0.3], fov: 34, near: 0.01, far: 10 }}
+      camera={{ position: [0, 0, camZ], fov: 34, near: 0.01, far: 10 }}
       gl={{
         antialias: true,
         alpha: true,
         powerPreference: "high-performance",
         toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: 1.26,
+        toneMappingExposure: 1.22,
       }}
       aria-label="Visualizador 3D interativo do iPhone"
     >
-      <ambientLight intensity={0.48} color="#f5f8fc" />
-      <directionalLight position={[1.7, 2.5, 2.8]} intensity={2.15} color="#ffffff" />
-      <directionalLight position={[-1.6, 1.4, -1.8]} intensity={1.8} color="#ffffff" />
-      <directionalLight position={[-1.2, 0.6, 1.5]} intensity={0.7} color="#0A83CD" />
+      {/* Iluminação de estúdio 100% neutra (sem luz azul) para fidelidade real de Titânio Preto, Natural, Laranja e Prata */}
+      <ambientLight intensity={0.56} color="#ffffff" />
+      <directionalLight position={[1.8, 2.5, 2.8]} intensity={2.15} color="#ffffff" />
+      <directionalLight position={[-1.6, 1.4, -1.8]} intensity={1.85} color="#ffffff" />
+      <directionalLight position={[-1.4, 0.7, 1.8]} intensity={0.95} color="#f8f8f7" />
       <Environment resolution={envRes} frames={1}>
-        <Lightformer form="rect" intensity={3.1} color="#ffffff" position={[0, 3.6, 2.2]} scale={[6.5, 2.8, 1]} target={[0, 0, 0]} />
-        <Lightformer form="rect" intensity={3.5} color="#ffffff" position={[3.4, 0.3, 1.4]} scale={[1.2, 6.8, 1]} target={[0, 0, 0]} />
-        <Lightformer form="rect" intensity={2.4} color="#f5f8ff" position={[-3.4, 0.2, 1.2]} scale={[1.2, 6.2, 1]} target={[0, 0, 0]} />
-        <Lightformer form="ring" intensity={2.2} color="#ffffff" position={[1.0, 1.5, -3.2]} scale={[2.6, 2.6, 1]} target={[0, 0, 0]} />
-        <Lightformer form="rect" intensity={1.5} color="#e5ecf4" position={[0, -3.4, 1.6]} scale={[5.5, 2.4, 1]} target={[0, 0, 0]} />
+        <Lightformer form="rect" intensity={3.0} color="#ffffff" position={[0, 3.6, 2.2]} scale={[6.5, 2.8, 1]} target={[0, 0, 0]} />
+        <Lightformer form="rect" intensity={3.2} color="#ffffff" position={[3.4, 0.3, 1.4]} scale={[1.2, 6.8, 1]} target={[0, 0, 0]} />
+        <Lightformer form="rect" intensity={2.6} color="#fafafa" position={[-3.4, 0.2, 1.2]} scale={[1.2, 6.2, 1]} target={[0, 0, 0]} />
+        <Lightformer form="ring" intensity={2.1} color="#ffffff" position={[1.0, 1.5, -3.2]} scale={[2.6, 2.6, 1]} target={[0, 0, 0]} />
+        <Lightformer form="rect" intensity={1.5} color="#f2f2f0" position={[0, -3.4, 1.6]} scale={[5.5, 2.4, 1]} target={[0, 0, 0]} />
       </Environment>
 
       <Suspense fallback={null}>
-        <ColorableIPhoneModel colorId={colorId} colorHex={colorHex} stateRef={stateRef} onReady={onReady} />
+        <ColorableDeviceModel
+          model3d={model3d}
+          duoPose={duoPose}
+          colorId={colorId}
+          colorHex={colorHex}
+          stateRef={stateRef}
+          onReady={onReady}
+        />
       </Suspense>
     </Canvas>
   );
 }
-
-useGLTF.preload(MODEL_PATH);

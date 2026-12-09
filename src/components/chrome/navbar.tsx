@@ -172,6 +172,9 @@ export function Navbar() {
   const resolvedTone: "light" | "dark" = open ? "light" : tone;
   const ctaClass = resolvedTone === "light" ? "btn btn-light btn-nav-cta" : "btn btn-dark btn-nav-cta";
 
+  // Página /bio usa layout limpo e focado estilo Linktree sem navbar institucional
+  if (pathname === "/bio") return null;
+
   return (
     <>
       <header

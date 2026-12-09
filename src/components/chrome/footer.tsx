@@ -32,6 +32,9 @@ export function Footer() {
     { scope: root, dependencies: [pathname, enabled], revertOnUpdate: true },
   );
 
+  // Página /bio possui rodapé minimalista integrado ao cartão Linktree
+  if (pathname === "/bio") return null;
+
   return (
     <footer ref={root} className="foot" data-nav="light" data-theme-color="#0A0A0A">
       <div className="container">
@@ -129,7 +132,8 @@ export function Footer() {
 
         <div className="foot-bottom">
           <span>
-            © {brand.foundedYear}–{new Date().getFullYear()} {brand.name} · {brand.city}
+            © {brand.foundedYear}–{Math.max(2026, new Date().getFullYear())} {brand.name} · {brand.city} · Todos os
+            direitos reservados.
           </span>
           <div className="foot-meta">
             <MotionToggle />
